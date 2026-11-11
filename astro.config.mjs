@@ -4,19 +4,6 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { legacyHeadingIds } from './src/lib/legacy-heading-ids.mjs';
 import { fontFamilies } from './src/config/fonts.mjs';
 
-const isDev = process.argv.includes('dev');
-
-// Dev-only pages: routed by `astro dev`, never emitted by `astro build`.
-const devPages = {
-  name: 'dev-pages',
-  hooks: {
-    'astro:config:setup': ({ command, injectRoute }) => {
-      if (command !== 'dev') return;
-      injectRoute({ pattern: '/font-lab', entrypoint: './src/dev/font-lab.astro' });
-    },
-  },
-};
-
 export default defineConfig({
   site: 'https://basicswapdex.com',
 
@@ -40,7 +27,7 @@ export default defineConfig({
     '/docs/category/resources': '/docs/resources',
   },
 
-  fonts: fontFamilies({ withLab: isDev }),
+  fonts: fontFamilies(),
 
   markdown: {
     // Blog posts: headings keep their old anchors, and quotes and dashes
@@ -57,7 +44,7 @@ export default defineConfig({
     },
   },
 
-  integrations: [mdx(), devPages],
+  integrations: [mdx()],
 
   devToolbar: { enabled: false },
 });

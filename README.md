@@ -26,11 +26,10 @@ npm run check:links  # after a build: every internal link and #anchor resolves
 | `src/layouts/BaseLayout.astro` | Page shell: head, header, footer. Written once, used everywhere. |
 | `src/components/` | Header, footer, logo, icons, theme toggle, image helpers. |
 | `src/config/site.ts` | Navigation, footer links, social links, Organization JSON-LD. |
-| `src/config/fonts.mjs` | Font registry. Change one line to switch fonts. |
+| `src/config/fonts.mjs` | The site's sans and mono fonts. |
 | `src/styles/tokens.css` | Colors, type scale, spacing, radii, motion. Mirrors the brand guidelines. |
 | `src/styles/global.css` | Reset, base typography, buttons. |
 | `src/scripts/` | Client scripts. `ribbon.ts` runs the release-animation shader behind the ribbons. |
-| `src/dev/` | Pages that exist only under `npm run dev` (for example `/font-lab`). |
 | `public/` | Files served as-is at fixed URLs (OG images, icons, mediakit, CNAME). |
 
 ## Conventions
@@ -44,12 +43,7 @@ npm run check:links  # after a build: every internal link and #anchor resolves
 
 ## Fonts
 
-```bash
-FONT_SANS=geist npm run dev                    # try a sans without editing anything
-FONT_SANS=geist FONT_MONO=fira-code npm run build
-```
-
-Open `/font-lab` in the dev server to compare every candidate side by side. To make a choice permanent, set `ACTIVE_SANS` / `ACTIVE_MONO` in `src/config/fonts.mjs`. To add a candidate, run `npm i -D @fontsource-variable/<id>` and add a row to the registry.
+The site uses Instrument Sans for text and JetBrains Mono for data, both self-hosted from npm packages, Latin subset only. To change one, run `npm i -D @fontsource-variable/<id>`, point `SANS` or `MONO` in `src/config/fonts.mjs` at it, and uninstall the old package.
 
 ## Writing for the blog and docs
 
