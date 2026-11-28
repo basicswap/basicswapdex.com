@@ -4,7 +4,7 @@ export const SITE_NAME = 'BasicSwap DEX';
 // The blog and the docs are part of the site (src/content/blog, src/content/docs).
 export const BLOG_URL = '/blog';
 export const DOCS_URL = '/docs';
-export const MARKETS_URL = 'https://markets.basicswapdex.com';
+export const MARKETS_URL = 'https://orderbook.basicswapdex.com';
 
 export const SOCIAL = {
   x: 'https://x.com/BasicSwapDEX',

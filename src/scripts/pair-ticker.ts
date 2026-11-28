@@ -1,5 +1,5 @@
 // The homepage ticker's live rates. Fetches the markets dashboard's public
-// order book snapshot (markets.basicswapdex.com/orderbook.json, rebuilt by its
+// order book snapshot (orderbook.basicswapdex.com/orderbook.json, rebuilt by its
 // scraper about every 15 minutes, served with CORS open) and rebuilds the
 // belt from it: every pair quoted by at least MIN_MAKERS different makers,
 // the most makers first. A pair's rate is the median across makers of each
