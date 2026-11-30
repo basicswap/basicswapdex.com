@@ -4,11 +4,11 @@ seoTitle: "BasicSwap JSON API Reference"
 description: "Call BasicSwap's JSON API to list wallets, create offers and bids, plan Smart Buys and follow swaps, with authentication and curl examples for each endpoint."
 published: 2026-10-15
 ---
-Everything the web UI does goes through a JSON API that you can call yourself, from `curl` or a script. BasicSwap serves it on the same port as the UI, `http://localhost:12700`, under `/json/`. This page covers the endpoints you're most likely to need, and `GET /json/help` lists all of them.
+Most of what the web UI does is also available through a JSON API that you can call yourself, from `curl` or a script. BasicSwap serves it on the same port as the UI, `http://localhost:12700`, under `/json/`. This page covers the endpoints you're most likely to need, and `GET /json/help` lists the name of every top-level endpoint.
 
 ## Calling the API
 
-Most endpoints answer a GET with data, and take their options as a POST, either as JSON with `Content-Type: application/json` or as form fields. You can name coins by ticker, such as `btc` or `xmr`, or by BasicSwap's coin number. Amounts are decimal strings or numbers in whole coins.
+Most endpoints answer a GET with data, and take their options as a POST, either as JSON with `Content-Type: application/json` or as form fields. Most endpoints accept a coin by ticker, such as `btc` or `xmr`, or by BasicSwap's coin number, but wallet paths take the ticker and `/json/rates` takes the number. Amounts are decimal strings or numbers in whole coins.
 
 ```bash
 curl http://localhost:12700/json/wallets
@@ -26,7 +26,7 @@ If you've [set a password](/docs/user-guides/web-ui-authentication), every call 
 curl -u :YOUR_PASSWORD http://localhost:12700/json/wallets
 ```
 
-When a call fails, the answer is a JSON object with an `error` field explaining why, as in `{"error": "…"}`.
+When a call fails, the answer is a JSON object with an `error` field explaining why, as in `{"error": "…"}`, although an unknown path answers with `{"Error": "path unknown"}` instead.
 
 <Callout type="caution" title="Keep the API private">
 
@@ -40,10 +40,10 @@ Anyone who can reach the API can spend your coins, so keep BasicSwap listening o
 |---|---|
 | `GET /json/wallets` | Every wallet's balance, sync state and version. |
 | `GET /json/wallets/btc` | One wallet, by ticker. |
-| `POST /json/wallets/btc/withdraw` | Sends coins to `address`, for the amount in `value`, with `subfee` set to `true` to take the fee from that amount or `sweepall` to send everything. Particl also takes `type_from` and `type_to`, each `plain`, `blind` or `anon`. |
+| `POST /json/wallets/btc/withdraw` | Sends `value` coins to `address`, with `subfee` set to `true` or `false` to say whether the fee comes out of that amount. Monero and Wownero take `sweepall` instead, to send everything. Particl also takes `type_from` and `type_to`, each `plain`, `blind` or `anon`, Litecoin takes `type_from` as `plain` or `mweb`, and Firo takes it as `plain` or `spark`. |
 | `POST /json/wallets/btc/nextdepositaddr` | A new deposit address. |
 | `POST /json/wallets/btc/reseed` | Reseeds the wallet from your recovery phrase, as the **Reseed wallet** button does. |
-| `POST /json/wallets/btc/rescan` | Rescans the wallet. |
+| `POST /json/wallets/btc/rescan` | Rebuilds BasicSwap's own address list for a Bitcoin or Litecoin wallet, and answers with an error for other coins. |
 | `GET /json/walletbalances` | Just the balances. |
 | `POST /json/unlock`, `POST /json/lock` | Unlocks the wallets with `password`, or locks them. |
 
@@ -51,7 +51,7 @@ Anyone who can reach the API can spend your coins, so keep BasicSwap listening o
 
 | Request | What it does |
 |---|---|
-| `GET /json/offers` | The order book. POST to filter with `coin_from`, `coin_to`, `offset`, `limit`, `sort_by` and `sort_dir`, or `include_sent` to add your own. |
+| `GET /json/offers` | The order book, your own offers included. POST to filter with `coin_from`, `coin_to`, `offset`, `limit`, `sort_by` and `sort_dir`, or set `include_sent` to `false` to leave your own out. |
 | `GET /json/offers/OFFER_ID` | One offer. |
 | `GET /json/sentoffers` | Your offers. |
 | `POST /json/offers/new` | Creates an offer, with the fields listed below. |
@@ -62,10 +62,10 @@ Anyone who can reach the API can spend your coins, so keep BasicSwap listening o
 | Field | Meaning |
 |---|---|
 | `coin_from`, `amt_from` | The coin and amount you offer. |
-| `coin_to`, `amt_to` | The coin and amount you want, or `rate` instead of `amt_to`. |
+| `coin_to`, `amt_to` | The coin and amount you want, or `rate` instead of `amt_to` when you post JSON. |
 | `amt_bid_min` | The smallest bid accepted. |
 | `offer_mode` | `one_time`, `fixed_total` together with `total_to_sell`, or `standing` together with `min_wallet_reserve`. |
-| `amt_var`, `rate_var` | `true` to accept bids for part of the amount, or at another rate. |
+| `amt_var`, `rate_var` | Ignored unless `debug_ui` is on in `basicswap.json`, and then sending the field at all turns it on. Otherwise every offer accepts bids for part of the amount, down to `amt_bid_min`, and never at another rate. |
 | `swap_type` | `xmr_swap` for adaptor signatures, or `seller_first` for a secret-hash swap. |
 | `validhrs` | How long the offer stays on the order book. |
 | `lockhrs`, `lockmins` or `lockseconds` | The contract lock time. |
@@ -84,9 +84,9 @@ Set `offer_mode` on every offer you create through the API, or the offer behaves
 | Request | What it does |
 |---|---|
 | `GET /json/bids` | Bids received. |
-| `GET /json/sentbids` | Bids you've sent. |
+| `POST /json/sentbids` | Bids you've sent. It needs a POST, even with an empty body. |
 | `POST /json/bids/new` | Bids on the offer in `offer_id` for `amount_from`, optionally with `amount_to` or `bid_rate`, `validmins` and `addr_from`. |
-| `GET /json/bids/BID_ID` | One bid, with more detail when you POST `show_extra` or `with_events`. |
+| `GET /json/bids/BID_ID` | One bid with its events, and its transactions too when you POST `show_extra`. |
 | `POST /json/bids/BID_ID` | With `{"accept": true}`, accepts a received bid. |
 
 ```bash
@@ -115,15 +115,15 @@ curl -u :YOUR_PASSWORD --header "Content-Type: application/json" --request POST 
      http://localhost:12700/json/bids/bulk
 ```
 
-Bids placed this way carry the plan's `plan_id` in bid listings.
+`bids/bulk` answers with a `plan_id`, which every bid it placed carries in bid listings, and which you can send back to `bids/bulk` to retry a shortfall under the same buy.
 
 ## Other endpoints
 
 | Request | What it does |
 |---|---|
 | `GET /json/coins` | The coins BasicSwap knows and which are active. |
-| `POST /json/rates` | Market rates for `coin_from` and `coin_to` from each [price source](/docs/user-guides/price-data). |
+| `POST /json/rates` | The market rate between `coin_from` and `coin_to`, given as coin numbers, from the first enabled [price source](/docs/user-guides/price-data). |
 | `GET /json/networks` | The [message networks](/docs/user-guides/message-networks) and whether each is enabled and active. |
-| `GET /json/identities` | Traders you've swapped with, and their stats. |
+| `GET /json/identities` | Users you've dealt with or labelled, with their successful, rejected and failed bid counts. |
 | `GET /json/automationstrategies` | The auto accept strategies and their numbers. |
 | `GET /json/help` | Every endpoint's name. |

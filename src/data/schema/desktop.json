@@ -3,7 +3,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "BasicSwap Desktop",
-    "description": "Self-hosted desktop client for the BasicSwap protocol. Run a local node, post offers, and settle cross-chain atomic swaps across 12 chains with no custodian and no account.",
+    "description": "Self-hosted desktop client for the BasicSwap protocol. Run a local node, post offers, and settle cross-chain atomic swaps across 15 chains with no custodian and no account.",
     "url": "https://basicswapdex.com/desktop",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "Linux, macOS, Windows",
@@ -19,7 +19,8 @@
     "featureList": [
       "Cross-chain atomic swaps",
       "Distributed order book",
-      "Non-custodial (local coin core wallets)",
+      "Non-custodial (keys stay on your machine)",
+      "Ethereum, USDT0 and USDC through contract escrow",
       "Zero protocol fees",
       "Automated market making",
       "Optional Tor routing"

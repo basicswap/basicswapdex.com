@@ -16,8 +16,8 @@
     "path": "/bitcoin-to-monero"
   },
   "desktop": {
-    "title": "BasicSwap Desktop - Self-hosted atomic swaps, 12 coins",
-    "description": "Run a local node and settle atomic swaps across 12 chains, Bitcoin and Monero included. Post offers, provide liquidity, hold your own keys. Open source.",
+    "title": "BasicSwap Desktop - Self-hosted atomic swaps, 15 coins",
+    "description": "Run a local node and settle atomic swaps across 15 chains, Bitcoin and Monero included. Post offers, provide liquidity, hold your own keys. Open source.",
     "path": "/desktop"
   },
   "donations": {
@@ -32,8 +32,8 @@
     "path": "/faq"
   },
   "index": {
-    "title": "BasicSwap DEX - Atomic swaps for Bitcoin, Monero and 10 more",
-    "description": "Swap Bitcoin, Monero, and 10 more coins peer-to-peer. You meet other traders and settle atomic swaps directly. No custodian, no account, no protocol fee.",
+    "title": "BasicSwap DEX - Atomic swaps for Bitcoin, Monero and 13 more",
+    "description": "Swap Bitcoin, Monero, and 13 more coins peer-to-peer. You meet other users and settle atomic swaps directly. No custodian, no account, no protocol fee.",
     "path": "/",
     "ogImage": "/images/og-home.png",
     "ogImageAlt": "BasicSwap Desktop showing the distributed network order book"

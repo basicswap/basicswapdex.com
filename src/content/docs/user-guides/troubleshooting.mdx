@@ -8,7 +8,7 @@ This page collects fixes for problems that come up when installing or running Ba
 
 ## A coin daemon won't start or its chain is corrupt
 
-A crash or a full disk can leave a coin's blockchain database damaged, so its daemon stops at startup. Rebuilding the database with `-reindex` usually fixes it. With BasicSwap stopped, start only that coin with the extra option, and let it finish:
+A crash or a full disk can leave a coin's blockchain database damaged, so its daemon stops at startup. For Bitcoin and the coins built on its code, rebuilding the database with `-reindex` usually fixes it. With BasicSwap stopped, start only that coin with the extra option, and let it finish:
 
 <Tabs groupId="install-method">
 <TabItem value="source" label="From source" default>
@@ -39,25 +39,25 @@ docker-compose run --rm --service-ports swapclient basicswap-run --datadir=/coin
 
 ## Use a different Python version
 
-On an older distribution such as Debian 11, the system Python and its SQLite can be too old for BasicSwap. [uv](https://github.com/astral-sh/uv) can create the virtual environment with a newer Python instead. In the [source install](/docs/user-guides/install#build-basicswap), replace the `python3 -m venv` line with:
+BasicSwap needs Python 3.11 or newer and SQLite 3.35 or newer. An older distribution such as Debian 11 or Ubuntu 22.04 ships a Python that's too old, and Debian 11's SQLite is too old as well. [uv](https://github.com/astral-sh/uv) can create the virtual environment with a newer Python instead. In the [source install](/docs/user-guides/install#build-basicswap), replace the `python3 -m venv` line with:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
-uv venv -p 3.10 "$SWAP_DATADIR/venv" --seed
+uv venv -p 3.13 "$SWAP_DATADIR/venv" --seed
 ```
 
-then carry on with the remaining steps as written. The basicswap-bash installer already uses uv on its own whenever it finds it installed.
+then carry on with the remaining steps as written. The basicswap-bash installer already sets up uv with Python 3.13 on Debian and Ubuntu, and on other systems it uses uv whenever it finds it installed.
 
 ## Reaching BasicSwap on another computer
 
 The safest way to use a BasicSwap that runs on another machine, such as a home server, is an SSH tunnel, which keeps the web UI private to that machine and lets SSH carry it to yours. Run this on the computer you browse on:
 
 ```bash
-ssh -N -L 5555:localhost:12700 -L 11700:localhost:11700 user@BASICSWAP_HOST
+ssh -N -L 12700:localhost:12700 -L 11700:localhost:11700 user@BASICSWAP_HOST
 ```
 
-Then open `http://localhost:5555` in your browser. The first port can be any free one, but the second, `11700`, carries the websocket that pushes live updates and has to match `wsport` in the server's `basicswap.json`.
+Then open `http://localhost:12700` in your browser. Both local ports have to match the server's `htmlport` and `wsport` in its `basicswap.json`, where the second one, `11700`, carries the websocket that pushes live updates. On any other local port the page still loads, but BasicSwap blocks every action as a cross-origin request until you add that origin, such as `http://localhost:5555`, to `allowed_hosts`.
 
 To expose the web UI on the network directly instead, see [Reaching BasicSwap over a network](/docs/user-guides/web-ui-authentication#reaching-basicswap-over-a-network), which also explains the `403 Host not allowed` error.
 
@@ -88,7 +88,7 @@ To keep the RPC port closed and use a tunnel instead, set `rpchost` to `localhos
 ssh -N -L 18089:localhost:18089 user@NODE_HOST
 ```
 
-Test the connection from the BasicSwap machine with:
+Test the connection from the BasicSwap machine with the command below, using `localhost` in place of `NODE_HOST` through a tunnel and leaving out `-u USER:PASSWORD --digest` if the node has no login:
 
 ```bash
 curl http://NODE_HOST:18089/json_rpc -u USER:PASSWORD --digest -d '{"jsonrpc":"2.0","id":"0","method":"get_info"}' -H 'Content-Type: application/json'
@@ -101,8 +101,8 @@ curl http://NODE_HOST:18089/json_rpc -u USER:PASSWORD --digest -d '{"jsonrpc":"2
 You can install BasicSwap natively on Windows, but the project doesn't support it, and the [install guide](/docs/user-guides/install)'s WSL methods are the ones to use. If you still want to try, install [Git for Windows](https://gitforwindows.org) and [Python](https://www.python.org/downloads/windows/), open Git Bash as administrator, and run:
 
 ```bash
-python -m venv c:\bsx_venv
-c:/bsx_venv/scripts/activate
+python -m venv /c/bsx_venv
+source /c/bsx_venv/Scripts/activate
 git clone https://github.com/basicswap/basicswap.git
 cd basicswap
 pip3 install -r requirements.txt --require-hashes && pip3 install .

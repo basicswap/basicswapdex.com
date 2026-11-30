@@ -4,26 +4,40 @@
 // crawlable and readable without JS. Linux is selected by default; there is
 // no OS detection, by design.
 import CodeBlock from '../sections/CodeBlock.astro';
+import { REPO, type Release } from '../../lib/release';
 
-const scriptPrereq = 'sudo apt install curl git   # pacman / dnf on Arch / Fedora';
+interface Props {
+  release: Release | null;
+}
+// The builds check out the latest release, read from GitHub at build time;
+// without it, the command looks the tag up itself when it runs.
+const tag =
+  Astro.props.release?.tag ?? `"$(curl -s https://api.github.com/repos/${REPO}/releases/latest | jq -r .tag_name)"`;
+
+const scriptPrereq = `sudo apt update && sudo apt install curl git   # Debian, Ubuntu
+sudo pacman -S curl git                         # Arch
+sudo dnf install curl git                       # Fedora`;
 const scriptInstall = `git clone https://github.com/nahuhh/basicswap-bash && cd basicswap-bash
 ./basicswap-install.sh
 
 # Scripts move to ~/.local/bin, so the clone can go
-cd .. && rm -rf basicswap-bash`;
+cd .. && rm -rf basicswap-bash
+
+# Open a new terminal so the commands are found, then start BasicSwap
+basicswap-bash`;
 const docker = `# Dependencies + Docker engine
-sudo apt install curl jq git
+sudo apt update && sudo apt install --no-install-recommends git curl jq
 # install Docker -> docs.docker.com/engine/install
 
 # Build the image
 git clone https://github.com/basicswap/basicswap.git
-cd basicswap/docker && cp example.env .env
+cd basicswap && git checkout ${tag}
+cd docker && cp example.env .env
 docker compose build
 
 # Configure (example: monero + bitcoin)
-export COINDATA_PATH=/var/data/coinswaps
 CURRENT_XMR_HEIGHT=$(curl -s http://node2.monerodevs.org:18089/get_info | jq .height)
-docker run --rm -t --name swap_prepare -v $COINDATA_PATH:/coindata i_swapclient \\
+docker compose run --rm swapclient \\
   basicswap-prepare --datadir=/coindata --withcoins=monero,bitcoin \\
   --htmlhost=0.0.0.0 --wshost=0.0.0.0 \\
   --xmrrestoreheight=$CURRENT_XMR_HEIGHT --usebtcfastsync
@@ -31,17 +45,26 @@ docker run --rm -t --name swap_prepare -v $COINDATA_PATH:/coindata i_swapclient 
 # Start, then open http://localhost:12700
 docker compose up`;
 const macPrereq = `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-brew install python git gnupg pkg-config jq zeromq`;
+
+# Apple Silicon only: put Homebrew on your PATH, now and in new terminals
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+brew install python git gnupg pkg-config jq zeromq
+python3 -V   # must print 3.11 or newer`;
 const macBuild = `export SWAP_DATADIR=/Users/$USER/coinswaps
 python3 -m venv "$SWAP_DATADIR/venv"
 . $SWAP_DATADIR/venv/bin/activate && python3 -V
 cd $SWAP_DATADIR
 git clone https://github.com/basicswap/basicswap.git
 cd $SWAP_DATADIR/basicswap
+git checkout ${tag}
 sudo python3 bin/install_certifi.py
 pip3 install --require-hashes -r requirements.txt
 pip3 install .`;
-const macRun = `CURRENT_XMR_HEIGHT=$(curl -s http://node2.monerodevs.org:18089/get_info | jq .height)
+const macRun = `export SWAP_DATADIR=/Users/$USER/coinswaps
+. $SWAP_DATADIR/venv/bin/activate
+CURRENT_XMR_HEIGHT=$(curl -s http://node2.monerodevs.org:18089/get_info | jq .height)
 basicswap-prepare --datadir=$SWAP_DATADIR --withcoins=monero,bitcoin \\
   --xmrrestoreheight=$CURRENT_XMR_HEIGHT --usebtcfastsync
 
@@ -51,7 +74,10 @@ const wslOpen = `# Windows + R  ->  type "wsl"  ->  Enter
 sudo apt update && sudo apt install curl git`;
 const wslInstall = `git clone https://github.com/nahuhh/basicswap-bash && cd basicswap-bash
 ./basicswap-install.sh
-cd .. && rm -rf basicswap-bash`;
+cd .. && rm -rf basicswap-bash
+
+# Open a new terminal so the commands are found, then start BasicSwap
+basicswap-bash`;
 
 const bsx = [
   ['basicswap-bash', 'run BasicSwap'],
@@ -59,7 +85,10 @@ const bsx = [
   ['bsx-addcoin', 'enable a coin'],
   ['bsx-removecoin', 'disable a coin'],
   ['bsx-enabletor', 'route through Tor'],
+  ['bsx-disabletor', 'stop using Tor'],
   ['bsx-clientauth', 'set a client password'],
+  ['bsx-staking', 'toggle Particl staking'],
+  ['bsx-network', 'toggle message networks'],
 ];
 const dockerNote = 'The official Docker path (basicswap/basicswap). Builds the image from source and runs it with Compose.';
 ---
@@ -83,7 +112,7 @@ const dockerNote = 'The official Docker path (basicswap/basicswap). Builds the i
     <div class="methods">
       <article class="method">
         <h4>Script suite</h4>
-        <p>The community script suite (nahuhh/basicswap-bash) builds BasicSwap and its coin cores and installs the bsx-* management commands.</p>
+        <p>The community script suite (nahuhh/basicswap-bash) installs BasicSwap, downloads its coin cores and adds the bsx-* management commands.</p>
         <CodeBlock label="prerequisites" code={scriptPrereq} />
         <CodeBlock label="install" code={scriptInstall} />
         <dl class="cmds">{bsx.map(([cmd, what]) => <div><dt><code>{cmd}</code></dt><dd>{what}</dd></div>)}</dl>
@@ -120,7 +149,7 @@ const dockerNote = 'The official Docker path (basicswap/basicswap). Builds the i
     <div class="methods">
       <article class="method">
         <h4>Script suite (WSL)</h4>
-        <p>Inside WSL2, the community script suite (nahuhh/basicswap-bash) builds BasicSwap and its coin cores and installs the bsx-* management commands. An unstable .exe installer also exists but is not recommended.</p>
+        <p>Inside WSL2, the community script suite (nahuhh/basicswap-bash) installs BasicSwap, downloads its coin cores and adds the bsx-* management commands. An unstable .exe installer also exists but is not recommended.</p>
         <CodeBlock label="open wsl" code={wslOpen} />
         <CodeBlock label="install" code={wslInstall} />
         <dl class="cmds">{bsx.map(([cmd, what]) => <div><dt><code>{cmd}</code></dt><dd>{what}</dd></div>)}</dl>

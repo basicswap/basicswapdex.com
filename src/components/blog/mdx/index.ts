@@ -12,6 +12,7 @@ import SwapSteps from './SwapSteps.astro';
 import Table from './Table.astro';
 import Timeline from './Timeline.astro';
 import UrlPreviewCard from './UrlPreviewCard.astro';
+import XPost from './XPost.astro';
 import YouTube from './YouTube.astro';
 
 export const postComponents = {
@@ -27,6 +28,7 @@ export const postComponents = {
   SwapSteps,
   Timeline,
   UrlPreviewCard,
+  XPost,
   YouTube,
   table: Table,
 };

@@ -15,7 +15,7 @@ export const GET: APIRoute = async () => {
   });
   const text = `# BasicSwap DEX
 
-> BasicSwap is a non-custodial decentralized exchange for cross-chain atomic swaps between coins such as Bitcoin, Monero and Litecoin. It runs on your own computer, with no accounts and no trading fees.
+> BasicSwap is a non-custodial decentralized exchange for cross-chain atomic swaps between 15 coins, among them Bitcoin, Monero, Litecoin, Ethereum, USDT0 on Stable and USDC on Arc. Swaps settle by adaptor signature, by secret hash, or by contract escrow, where the Ethereum, USDT0 or USDC side locks in a smart contract on its own chain. It runs on your own computer, with no accounts and no protocol fees.
 
 These are the BasicSwap docs as Markdown. Each page is also on the web at the same path without ".md".
 

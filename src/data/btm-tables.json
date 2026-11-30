@@ -14,8 +14,12 @@
         "kind": "Peer-to-peer, arbitrated"
       },
       {
+        "name": "THORChain",
+        "kind": "Liquidity pools"
+      },
+      {
         "name": "Instant swappers",
-        "kind": "Custodial service"
+        "kind": "Hosted swap, e.g. ChangeNOW"
       },
       {
         "name": "Centralized exchanges",
@@ -39,7 +43,11 @@
             "s": "mid"
           },
           {
-            "text": "The service does",
+            "text": "Network vaults that validator nodes sign for together",
+            "s": "mid"
+          },
+          {
+            "text": "The service, from your deposit to its payout",
             "s": "bad"
           },
           {
@@ -64,7 +72,11 @@
             "s": "good"
           },
           {
-            "text": "Usually not, but screening applies",
+            "text": "No",
+            "s": "good"
+          },
+          {
+            "text": "No, but ID checks in some countries or on flagged swaps",
             "s": "mid"
           },
           {
@@ -89,6 +101,10 @@
             "s": "good"
           },
           {
+            "text": "No account or ID, but each swap's memo, with your destination address, is public",
+            "s": "mid"
+          },
+          {
             "text": "Your addresses and IP, and ID if a trade is flagged",
             "s": "mid"
           },
@@ -106,11 +122,15 @@
             "s": "good"
           },
           {
-            "text": "None. Makers set their own price.",
+            "text": "None. Each maker sets its own markup.",
             "s": "good"
           },
           {
-            "text": "Maker and taker fees",
+            "text": "Maker and taker fees, set by each network",
+            "s": "mid"
+          },
+          {
+            "text": "Liquidity and outbound fees, plus any interface fee",
             "s": "mid"
           },
           {
@@ -139,6 +159,10 @@
             "s": "good"
           },
           {
+            "text": "None yet. XMR isn't live on mainnet.",
+            "s": "bad"
+          },
+          {
             "text": "Both, quoted per request",
             "s": "good"
           },
@@ -162,6 +186,10 @@
           {
             "text": "Both",
             "s": "good"
+          },
+          {
+            "text": "No offers, but a limit swap waits in a queue for your price",
+            "s": "mid"
           },
           {
             "text": "Neither. You take their quote.",
@@ -189,6 +217,10 @@
             "s": "good"
           },
           {
+            "text": "A quote from the pool price, through your wallet",
+            "s": "mid"
+          },
+          {
             "text": "One quote from the operator",
             "s": "bad"
           },
@@ -206,11 +238,15 @@
             "s": "good"
           },
           {
-            "text": "Your own past swaps with that maker, shown only",
+            "text": "Each maker's uptime and age, from a public list",
             "s": "mid"
           },
           {
             "text": "Arbitrator resolves disputes",
+            "s": "mid"
+          },
+          {
+            "text": "None needed. You trade against a pool.",
             "s": "mid"
           },
           {
@@ -239,6 +275,10 @@
             "s": "mid"
           },
           {
+            "text": "Nodes, which can halt a chain or its trading",
+            "s": "mid"
+          },
+          {
             "text": "The operator, at any point",
             "s": "bad"
           },
@@ -252,7 +292,7 @@
         "label": "Pairs beyond BTC and XMR",
         "cells": [
           {
-            "text": "<a href=\"/desktop#coins\">12 coins</a>",
+            "text": "<a href=\"/desktop#coins\">13 more coins</a>",
             "s": "good"
           },
           {
@@ -260,15 +300,19 @@
             "s": "bad"
           },
           {
-            "text": "Monero-centred",
+            "text": "Always against XMR, with fiat and other crypto",
             "s": "mid"
           },
           {
-            "text": "Hundreds",
+            "text": "Coins and tokens on 13 chains",
             "s": "good"
           },
           {
-            "text": "Hundreds",
+            "text": "1,000+ assets",
+            "s": "good"
+          },
+          {
+            "text": "600+ crypto pairs on Kraken",
             "s": "good"
           }
         ]
@@ -281,11 +325,15 @@
             "s": "good"
           },
           {
-            "text": "Optional",
+            "text": "Optional, with your own Electrum server and Monero node",
             "s": "good"
           },
           {
             "text": "Recommended, not required",
+            "s": "good"
+          },
+          {
+            "text": "Optional, as a THORChain full node",
             "s": "good"
           },
           {
@@ -302,19 +350,23 @@
         "label": "How you get it",
         "cells": [
           {
-            "text": "<a href=\"/desktop\">Desktop</a>, <a href=\"/web\">Web</a> (coming soon) and <a href=\"/mobile\">Mobile</a>",
+            "text": "<a href=\"/desktop\">Desktop</a> today, with <a href=\"/web\">Web</a> and <a href=\"/mobile\">Mobile</a> launching",
             "s": "good"
           },
           {
-            "text": "Desktop, for Linux, macOS and Windows. Mobile is planned.",
+            "text": "Desktop, for Linux, macOS and Windows. Mobile is coming soon.",
             "s": "good"
           },
           {
-            "text": "Desktop, for Linux, macOS and Windows, through a network such as RetoSwap",
+            "text": "Desktop for Linux, macOS and Windows, and Android, through a network such as RetoSwap",
             "s": "good"
           },
           {
-            "text": "A website. Nothing to install.",
+            "text": "Through wallets and interfaces that integrate it",
+            "s": "good"
+          },
+          {
+            "text": "A website, or iOS and Android apps",
             "s": "good"
           },
           {

@@ -1,0 +1,18 @@
+---
+// A bash block that names the latest BasicSwap release. Write RELEASE_TAG in
+// `code` and it becomes the tag read (and signature-checked) from GitHub at
+// build time, so the steps follow each new release without an edit. If GitHub
+// couldn't be reached during the build, the command looks the tag up itself
+// when it runs instead.
+import { Code } from 'astro:components';
+import { getLatestRelease, REPO } from '../../../lib/release';
+
+interface Props {
+  code: string;
+}
+const release = await getLatestRelease();
+const tag = release?.tag ?? `"$(curl -s https://api.github.com/repos/${REPO}/releases/latest | jq -r .tag_name)"`;
+const code = Astro.props.code.replaceAll('RELEASE_TAG', tag);
+---
+
+<Code code={code} lang="bash" themes={{ light: 'github-light', dark: 'github-dark-dimmed' }} defaultColor={false} />

@@ -2,12 +2,12 @@
 title: "Enable or disable coins"
 sidebar: "Enable or Disable Coins"
 seoTitle: "Enable or Disable Coins in BasicSwap"
-description: "Add a coin to BasicSwap or switch one off with basicswap-prepare's --addcoin and --disablecoin, using Docker, the basicswap-bash scripts or a source install."
+description: "Add a coin to BasicSwap, Ethereum, USDT0 and USDC included, or switch one off with --addcoin and --disablecoin on Docker, basicswap-bash or a source install."
 published: 2025-03-14
 ---
-A new BasicSwap runs Particl, which it needs for itself, plus the coins you chose when you installed. You can add more coins, or switch one off, at any time. Adding a coin downloads its daemon and creates its wallet from your existing recovery phrase, so it needs no new backup. Disabling a coin stops its daemon but keeps its data, so you can turn it back on later without syncing from the start.
+A new BasicSwap runs Particl, which it needs for itself, plus the coins you chose when you installed. You can add more coins, or switch one off, at any time. Adding a coin creates its wallet from your existing recovery phrase, so it needs no new backup, and for every coin apart from Ethereum, USDT0 and USDC it also downloads the coin's daemon. Disabling a coin stops its daemon but keeps its data, so you can turn it back on later without syncing from the start.
 
-Every change follows the same pattern, in which you stop BasicSwap, run the command once for each coin and then start BasicSwap again. The coin names to use are `bitcoin`, `litecoin`, `monero`, `wownero`, `bitcoincash`, `dogecoin`, `namecoin`, `decred`, `dash`, `pivx` and `firo`, while Particl always stays on.
+Every change below follows the same pattern, in which you stop BasicSwap, run the command once for each coin and then start BasicSwap again. Coins other than Ethereum, USDT0 and USDC can also be switched off with the **Disable Coin** button in their entry on the Settings page, and back on with **Enable Coin** if you disabled them there, and either button shuts BasicSwap down so that you start it again. The coin names to use are `bitcoin`, `litecoin`, `monero`, `wownero`, `bitcoincash`, `dogecoin`, `namecoin`, `decred`, `dash`, `pivx`, `firo`, `ethereum`, `stable` for USDT0 and `arc` for USDC, while Particl always stays on.
 
 ## Enable a coin
 
@@ -20,7 +20,7 @@ With BasicSwap stopped, run the add-coin command:
 bsx-addcoin
 ```
 
-It lists the coins you can add and asks which one you want. For Bitcoin and Litecoin it also asks whether to use an [Electrum light wallet](/docs/user-guides/lightweight-modes) and, for a full Bitcoin node, whether to start from a snapshot, while for other coins it offers to connect to a node you already run. When it's done, start BasicSwap again with `basicswap-bash`.
+It first asks whether your wallets are encrypted and, if they are, for the password, then lists the coins you can add and asks which one you want. For Bitcoin and Litecoin it asks whether to use an [Electrum light wallet](/docs/user-guides/lightweight-modes), and for Bitcoin it also offers to start from a snapshot, even with Electrum, which saves time if you switch to a full node later. For Bitcoin on a full node, Monero, Wownero, Decred, Dash and Dogecoin, it offers to connect to a node you already run. When it's done, start BasicSwap again with `basicswap-bash`.
 
 </TabItem>
 <TabItem value="docker" label="Docker">
@@ -48,11 +48,11 @@ basicswap-run --datadir=$SWAP_DATADIR
 </TabItem>
 </Tabs>
 
-Replace `bitcoin` with the coin you want, and leave out `--usebtcfastsync` for any other coin, where it does nothing. A few more options change how the new coin runs:
+Replace `bitcoin` with the coin you want, and leave out `--usebtcfastsync` for any other coin, where it does nothing. Leave it out for Bitcoin on Electrum too, unless you want the snapshot, about 20 GB, ready for a later switch to a full node. A few more options change how the new coin runs:
 
 - `--btc-mode=electrum` or `--ltc-mode=electrum` adds Bitcoin or Litecoin as an [Electrum light wallet](/docs/user-guides/lightweight-modes) instead of a full node.
 - For Monero or Wownero, you choose a remote node with the environment variables that [Prepare options](/docs/user-guides/prepare-options#light-wallets-and-remote-nodes) lists.
-- If your wallets are encrypted, give the password as `WALLET_ENCRYPTION_PWD`, for example `docker-compose run --rm -e WALLET_ENCRYPTION_PWD=yourpassword swapclient basicswap-prepare …`, or `WALLET_ENCRYPTION_PWD=yourpassword basicswap-prepare …` from source.
+- If your wallets are encrypted, give the password as `WALLET_ENCRYPTION_PWD`. Running `read -rs WALLET_ENCRYPTION_PWD && export WALLET_ENCRYPTION_PWD` first asks for it without showing it or saving it in your shell history, and you then pass it on with `docker-compose run --rm -e WALLET_ENCRYPTION_PWD swapclient basicswap-prepare …`, or just run `basicswap-prepare …` from source.
 
 <Callout type="tip" title="Reusing a pruned Bitcoin chain">
 
@@ -60,7 +60,19 @@ If you already have a pruned Bitcoin blockchain, you can copy its data folder in
 
 </Callout>
 
-The new coin then syncs its blockchain, which you can follow on the [Wallets page](/docs/user-guides/manage-enabled-coins).
+A coin on a full node then syncs its blockchain, which you can follow on the [Wallets page](/docs/user-guides/manage-enabled-coins).
+
+### Ethereum, USDT0 and USDC
+
+Ethereum (`ethereum`), USDT0 on Stable (`stable`) and USDC on Arc (`arc`) need BasicSwap v0.19.4 or later, and on basicswap-bash you should run `bsx-update` first, which also brings in a `bsx-addcoin` that lists them. You add them with the same commands as any other coin, but there's no daemon to download and no blockchain to sync, since BasicSwap connects to public JSON-RPC nodes with failover and picks a working one on its own.
+
+To put your own node first when you add the coin, `bsx-addcoin` asks for its URL, and with Docker or a source install you set `ETH_RPC_URL`, `STABLE_RPC_URL` or `ARC_RPC_URL` when you run the command, for example `docker-compose run --rm -e ETH_RPC_URL=https://your-node.example swapclient basicswap-prepare --datadir=/coindata --addcoin=ethereum`. BasicSwap keeps the public nodes as a fallback behind yours, and you can turn that off, or change the node later, from the coin's entry on the Settings page, where **Automatically Select Node** decides whether the fallback is used.
+
+<Callout type="warning" title="Write down the printed private key">
+
+When it adds Ethereum, USDT0 or USDC, `basicswap-prepare` prints the account's private key once, with the warning "Write these down NOW. They will not be shown again." Your recovery phrase restores these accounts in BasicSwap, but wallets such as MetaMask use a different derivation path and won't find them from the phrase, so that key is the only way to open the account in another EVM wallet.
+
+</Callout>
 
 ## Disable a coin
 
@@ -91,4 +103,4 @@ basicswap-run --datadir=$SWAP_DATADIR
 </TabItem>
 </Tabs>
 
-A disabled coin comes back on when you enable it again in the same way as above.
+A disabled coin comes back on when you enable it again in the same way as above. That includes Ethereum, USDT0 and USDC from v0.19.4 on, and since they have no daemon or blockchain, they reconnect to their nodes as soon as BasicSwap starts. With Docker or a source install, though, re-enabling any other coin brings it back as a full node that BasicSwap runs itself, even if it used to be an Electrum light wallet or connect to a node of yours, so a coin that was on Electrum then has a whole blockchain to sync. `bsx-addcoin` asks again whether to use Electrum or a node of your own when you re-enable a coin that offers those choices, and sets it back to that, while the **Enable Coin** button on the Settings page brings back the mode a coin had when you disabled it there.

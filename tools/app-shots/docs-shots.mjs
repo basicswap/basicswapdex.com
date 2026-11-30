@@ -28,7 +28,8 @@ const SHOTS = [
   { name: 'new-offer-trade', path: '/newoffer', from: 'section.py-3', to: '#form' },
   { name: 'new-offer-terms', path: '/newoffer?step=terms', from: 'section.py-3', to: '#form' },
   { name: 'send-bid', path: `/offer/${ids.offer}?bid=1`, from: '#bidForm', to: 'button[name=sendbid]', wait: 3500 },
-  { name: 'bid-progress', path: `/bid/${ids.bid}?step=3`, from: 'section.py-3', to: 'table', wait: 3000 },
+  // The 0.19.4 bid page: the header down to the Details and Safety deadlines cards.
+  { name: 'bid-progress', path: `/bid/${ids.bid}?step=3`, from: 'section.py-3', to: '#bid-live-content > section.grid', wait: 3000 },
   {
     name: 'smart-buy',
     path: '/smartbuy?defaults=real',

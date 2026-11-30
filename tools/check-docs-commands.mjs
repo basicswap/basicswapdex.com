@@ -13,8 +13,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const DOCS = 'src/content/docs';
-// Flags in the docs that belong to other programs (docker, curl, apt, pip, uv).
-const OTHER_TOOLS = new Set(['rm', 'request', 'header', 'data', 'digest', 'require-hashes', 'no-install-recommends', 'no-cache', 'seed', 'service-ports', 'help']);
+// Flags in the docs that belong to other programs (docker, curl, apt, pip, uv, git, systemctl).
+const OTHER_TOOLS = new Set(['rm', 'request', 'header', 'data', 'digest', 'require-hashes', 'no-install-recommends', 'no-cache', 'seed', 'service-ports', 'help', 'tags', 'now']);
 
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'basicswapdex.com docs check' };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;

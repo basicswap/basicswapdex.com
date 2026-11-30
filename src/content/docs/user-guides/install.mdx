@@ -13,13 +13,13 @@ BasicSwap runs on your own computer and you use it through a web page it serves 
 |---|---|---|---|
 | [basicswap-bash](#install-with-basicswap-bash) | Linux, Windows (WSL) | Installs the dependencies, asks a few questions and sets everything up. Adds short commands such as `bsx-update` and `bsx-addcoin` for later. | You want the quickest setup and the simplest upkeep. Recommended for most people. |
 | [Docker](#install-with-docker) | Linux, Windows (WSL) | Builds BasicSwap into a container, so nothing but Docker touches your system. | You already use Docker, or you want BasicSwap kept apart from the rest of the machine. |
-| [From source](#install-from-source) | Linux, macOS | Every step by hand, in a Python virtual environment. | You want to see and control each step, or you're on macOS. |
+| [From source](#install-from-source) | Linux, macOS, Windows (WSL) | Every step by hand, in a Python virtual environment. | You want to see and control each step, or you're on macOS. |
 
 Whichever you pick, read the terminal output as you go. An error early on, such as a missing dependency or a failed download, usually stops BasicSwap from starting later, and it's far easier to fix at the step where it appears.
 
 <Callout type="note" title="Windows">
 
-On Windows, all three methods run inside the Windows Subsystem for Linux, WSL, or in the case of Docker, Docker Desktop's WSL 2 backend. Open a WSL terminal with `Windows + R`, type `wsl` and press `Enter`. There is also a community [Windows installer](https://github.com/gerlofvanek/basicswap-installation-GUI/releases), but its author marks it as unstable.
+On Windows, all three methods run inside the Windows Subsystem for Linux, WSL, or in the case of Docker, Docker Desktop's WSL 2 backend. Open a WSL terminal with `Windows + R`, type `wsl` and press `Enter`.
 
 </Callout>
 
@@ -27,11 +27,13 @@ On Windows, all three methods run inside the Windows Subsystem for Linux, WSL, o
 
 [basicswap-bash](https://github.com/nahuhh/basicswap-bash) is a set of community scripts that installs BasicSwap and then manages it for you. It supports Debian, Ubuntu, Arch, Fedora and Windows through WSL. The scripts also detect macOS and install their dependencies with Homebrew, but the project doesn't list macOS as supported, so on a Mac the [source install](#install-from-source) is the safer choice.
 
-1. Install `curl` and `git`, which on Debian, Ubuntu and WSL takes one command:
+1. Install `curl` and `git` with your system's package manager. On Debian, Ubuntu and WSL:
 
    ```bash
-   sudo apt install curl git
+   sudo apt update && sudo apt install curl git
    ```
+
+   On Arch, use `sudo pacman -S curl git`, and on Fedora, `sudo dnf install curl git`.
 
 2. Download the scripts and run the installer:
 
@@ -40,9 +42,9 @@ On Windows, all three methods run inside the Windows Subsystem for Linux, WSL, o
    ./basicswap-install.sh
    ```
 
-3. Answer the installer's questions as they come up. The first ones ask whether to run BasicSwap over [Tor](/docs/user-guides/tor) and whether this is a new install or a restore from an existing recovery phrase. It then asks about the coins, offering [Electrum light wallets](/docs/user-guides/lightweight-modes) for Bitcoin and Litecoin and an optional Wownero wallet, and finally whether to connect to a Monero node you already run or let BasicSwap run its own, which needs about 90 GB more disk space.
+3. Answer the installer's questions as they come up. It starts by asking for your `sudo` password to install the packages it needs, then asks whether to run BasicSwap over [Tor](/docs/user-guides/tor) and whether this is a new install or a restore. On a restore, it asks for your 24 words and, optionally, a Monero restore height. Particl and Monero are always installed, and the installer then asks whether to add Bitcoin, Litecoin or both as [Electrum light wallets](/docs/user-guides/lightweight-modes), or neither, and whether to include Wownero. Adding Bitcoin or Litecoin as a full node comes later, with `bsx-addcoin`. Last, it asks whether to connect to a Monero node you already run, by its address and port, or let BasicSwap run its own, which needs about 90 GB more disk space.
 
-4. When setup finishes, it prints your 24-word recovery phrase and your Monero restore height. **Write both down and keep them offline.** The phrase restores the wallets of every coin you enable, and the height makes a Monero restore much faster, as [Back up and restore](/docs/user-guides/backup-and-restore) explains.
+4. When setup finishes on a new install, the output shows your new 24-word recovery phrase, followed by a line with your Monero restore height. **Write both down and keep them offline.** The phrase restores the wallets of every coin you enable, and the height makes a Monero restore much faster, as [Back up and restore](/docs/user-guides/backup-and-restore) explains.
 
 5. Delete the downloaded copy of the scripts, which are now installed in `~/.local/bin`:
 
@@ -67,10 +69,11 @@ From then on, `basicswap-bash` starts BasicSwap, and these commands handle the c
 | `bsx-enabletor`, `bsx-disabletor` | Turns Tor on or off | [Tor](/docs/user-guides/tor) |
 | `bsx-clientauth` | Sets, changes or removes the web UI password | [Web UI authentication](/docs/user-guides/web-ui-authentication) |
 | `bsx-staking` | Turns Particl staking on or off | [Manage enabled coins](/docs/user-guides/manage-enabled-coins) |
+| `bsx-network` | Turns a message network, SMSG, SimpleX or Nostr, on or off | [Message networks](/docs/user-guides/message-networks) |
 
 ## Install with Docker
 
-The Docker setup builds BasicSwap into an image called `i_swapclient` and keeps the coin data in a folder on your machine, `/var/data/coinswaps` unless you choose another. Docker doesn't run BasicSwap on macOS, so Mac users should follow the [source install](#install-from-source) instead.
+The Docker setup builds BasicSwap into an image called `i_swapclient_dev` and keeps the coin data in a folder on your machine, `/var/data/coinswaps` unless you choose another. BasicSwap's own instructions don't cover Docker on macOS, so Mac users should follow the [source install](#install-from-source) instead.
 
 <Callout type="info" title="docker-compose or docker compose">
 
@@ -114,12 +117,12 @@ Newer Docker versions spell the command `docker compose`, without the dash. If `
    sudo apt install --no-install-recommends git curl jq
    ```
 
-2. Download BasicSwap and go to its Docker folder:
+2. Download BasicSwap, switch to the latest release and go to its Docker folder:
 
-   ```bash
-   git clone https://github.com/basicswap/basicswap.git
-   cd basicswap/docker
-   ```
+   <ReleaseCode code={`git clone https://github.com/basicswap/basicswap.git
+cd basicswap
+git checkout RELEASE_TAG
+cd docker`} />
 
 3. Copy the example settings file to the `.env` file Docker reads:
 
@@ -149,7 +152,7 @@ Newer Docker versions spell the command `docker compose`, without the dash. If `
    CURRENT_XMR_HEIGHT=$(curl -s http://node2.monerodevs.org:18089/get_info | jq .height)
    ```
 
-2. Run `basicswap-prepare` inside the container to create your settings and wallets. This example enables Monero and Bitcoin, alongside Particl, which is always enabled, and fills the Bitcoin chain from a recent snapshot.
+2. Run `basicswap-prepare` inside the container to create your settings and wallets. This example enables Monero and Bitcoin, alongside Particl, which is always enabled, and fills the Bitcoin chain from a snapshot taken at block 867,690, so the node only has to sync the blocks after it.
 
    ```bash
    docker-compose run --rm swapclient basicswap-prepare --datadir=/coindata --withcoins=monero,bitcoin --usebtcfastsync --htmlhost="0.0.0.0" --wshost="0.0.0.0" --xmrrestoreheight=$CURRENT_XMR_HEIGHT
@@ -192,7 +195,7 @@ On Debian, Ubuntu and WSL, one command installs everything the build needs:
 sudo apt install --no-install-recommends git python3-venv libpython3-dev gnupg pkg-config gcc libc-dev curl jq
 ```
 
-On an older distribution such as Debian 11, you may need a newer Python and SQLite first, which [Troubleshooting](/docs/user-guides/troubleshooting#use-a-different-python-version) explains how to set up.
+BasicSwap needs Python 3.11 or newer. If `python3 -V` prints an older version, as on Debian 11 or Ubuntu 22.04, set up a newer Python first, which [Troubleshooting](/docs/user-guides/troubleshooting#use-a-different-python-version) explains how to set up.
 
 </TabItem>
 <TabItem value="macos" label="macOS">
@@ -203,29 +206,35 @@ On an older distribution such as Debian 11, you may need a newer Python and SQLi
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    ```
 
-2. Install the dependencies through Homebrew:
+2. On an Apple Silicon Mac, put Homebrew on your PATH, for this terminal and every new one, as the installer's "Next steps" asks. Intel Macs can skip this step.
+
+   ```bash
+   echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+   eval "$(/opt/homebrew/bin/brew shellenv)"
+   ```
+
+3. Install the dependencies through Homebrew:
 
    ```bash
    brew install python git gnupg pkg-config jq zeromq
    ```
 
-3. Close Terminal and open a new window, so the new Python is the one it finds.
+4. Close Terminal and open a new window, then check that `python3 -V` prints 3.11 or newer. An older version means the terminal is still finding Apple's own Python, usually because step 2 was skipped.
 
 </TabItem>
 </Tabs>
 
 ### Build BasicSwap
 
-1. Create the virtual environment, activate it and download BasicSwap. Run the lines one at a time and check each for errors.
+1. Create the virtual environment, activate it, download BasicSwap and switch to the latest release. Run the lines one at a time and check each for errors.
 
-   ```bash
-   export SWAP_DATADIR=$HOME/coinswaps
-   python3 -m venv "$SWAP_DATADIR/venv"
-   . $SWAP_DATADIR/venv/bin/activate && python3 -V
-   cd $SWAP_DATADIR
-   git clone https://github.com/basicswap/basicswap.git
-   cd $SWAP_DATADIR/basicswap
-   ```
+   <ReleaseCode code={`export SWAP_DATADIR=$HOME/coinswaps
+python3 -m venv "$SWAP_DATADIR/venv"
+. $SWAP_DATADIR/venv/bin/activate && python3 -V
+cd $SWAP_DATADIR
+git clone https://github.com/basicswap/basicswap.git
+cd $SWAP_DATADIR/basicswap
+git checkout RELEASE_TAG`} />
 
 2. On macOS only, install the root certificates Python needs for secure downloads:
 
@@ -252,7 +261,7 @@ These steps work in the terminal you built in or in a new one, and the first two
    CURRENT_XMR_HEIGHT=$(curl -s http://node2.monerodevs.org:18089/get_info | jq .height)
    ```
 
-2. Run `basicswap-prepare` to create your settings and wallets. This example enables Monero and Bitcoin, alongside Particl, which is always enabled, and fills the Bitcoin chain from a recent snapshot.
+2. Run `basicswap-prepare` to create your settings and wallets. This example enables Monero and Bitcoin, alongside Particl, which is always enabled, and fills the Bitcoin chain from a snapshot taken at block 867,690, so the node only has to sync the blocks after it.
 
    ```bash
    basicswap-prepare --datadir=$SWAP_DATADIR --withcoins=monero,bitcoin --usebtcfastsync --xmrrestoreheight=$CURRENT_XMR_HEIGHT

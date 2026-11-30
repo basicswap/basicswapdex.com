@@ -28,7 +28,7 @@ confs = tip.height - hist.height + 1
     <ProtocolBackdrop slot="backdrop" />
     <p>
       BasicSwap is a decentralized coordination layer for atomic swaps. It holds no funds and does not process,
-      initiate, or execute swaps on your behalf. It carries the encrypted messages traders use to find each other and
+      initiate, or execute swaps on your behalf. It carries the encrypted messages users send to find each other and
       agree on terms; settlement happens entirely on the blockchains of the coins being traded.
     </p>
     <p>
@@ -44,7 +44,7 @@ confs = tip.height - hist.height + 1
       <h2>A decentralized messaging protocol that facilitates atomic swaps.</h2>
       <ul class="marks" role="list">
         <li>An end-to-end encrypted mesh that gossips offers, bids, and lock signatures between peers.</li>
-        <li>A set of open atomic swap protocols (HTLC, OtVES, SwapLock) executed on each coin's own chain.</li>
+        <li>A set of open atomic swap protocols (HTLC, OtVES, SwapLock, contract escrow) executed on each coin's own chain.</li>
         <li>Open source under MIT. Anyone can read, audit, fork, or extend it.</li>
       </ul>
     </div>
@@ -53,7 +53,7 @@ confs = tip.height - hist.height + 1
       <h2>Not an exchange. Not a custodian. Not a server.</h2>
       <ul class="marks" role="list">
         <li>BasicSwap does not initiate, process, or execute swaps. Each chain does that itself.</li>
-        <li>BasicSwap does not hold funds, issue wallets, or generate keys. Core wallets do that.</li>
+        <li>BasicSwap never holds funds. Core wallets hold the keys.</li>
         <li>BasicSwap does not run servers or central matching. No operator can pause it.</li>
       </ul>
     </div>
@@ -165,7 +165,7 @@ confs = tip.height - hist.height + 1
         <span class="kicker">desktop</span>
         <h3>Run the full protocol</h3>
         <p>
-          Self-host a node and your own coin core wallets. Make markets, manage offers, and settle across all 12 chains,
+          Self-host a node and your own coin core wallets. Make markets, manage offers, and settle across all 15 chains,
           with nothing held back.
         </p>
         <span class="go">Explore BasicSwap Desktop</span>

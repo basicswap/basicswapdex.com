@@ -5,7 +5,7 @@ seoTitle: "Price Data and CoinGecko API Key"
 description: "Where BasicSwap gets market prices and why charts stay empty without a CoinGecko key, with steps to add a Demo or Pro key under Settings, Charts Configuration."
 published: 2026-10-15
 ---
-BasicSwap shows market prices next to offers, fills in "Use market rate" when you make an offer, and draws price charts on the order book. It takes those prices from public price services, which it calls oracles. Trading itself doesn't depend on them, and a swap goes through at the rate the two traders agreed, whatever the oracles say.
+BasicSwap shows market prices next to offers, fills in "Use market rate" when you make an offer, and draws price charts on the order book. It takes those prices from public price services, which it calls oracles. Swaps themselves don't depend on them, and a swap goes through at the rate both sides agreed, whatever the oracles say, though the [AMM](/docs/user-guides/market-making) can use them to price its offers.
 
 ## Add a CoinGecko key
 
@@ -21,20 +21,22 @@ Keep the key to yourself, too, or several people sharing one Demo key will run i
 
 ## Choose the oracles
 
-The **Oracles** list in Charts Configuration has seven sources, which BasicSwap tries in this order, using the first enabled one with a recent price for each coin:
+The **Oracles** list in Charts Configuration has eight sources, which BasicSwap tries in this order, using the first enabled one with a recent price for each coin:
 
 | Oracle | Covers |
 |---|---|
 | CoinGecko | Every coin except Wownero, with your key |
-| Kraken, KuCoin | BTC, LTC, DCR, XMR, DASH, BCH and DOGE |
-| MEXC | Adds PART, PIVX, FIRO and DCR |
+| Kraken | BTC, LTC, DCR, XMR, DASH, BCH, DOGE, ETH, USDC and USDT |
+| KuCoin | BTC, LTC, DCR, DASH, BCH, DOGE, ETH and USDC |
+| Hyperliquid Perps | BTC, LTC, XMR, DASH, BCH, DOGE and ETH |
+| MEXC | BTC, LTC, DCR, BCH, DOGE, ETH and USDC, plus PART, PIVX and FIRO |
 | CoinLore | Used for PIVX only |
-| CoinPaprika | A further fallback |
-| neroswap | WOW |
+| CoinPaprika | Every coin except PIVX and WOW |
+| neroswap | WOW, the only source for it, and also BTC, LTC, XMR, BCH, DOGE, ETH, USDC and USDT |
 
-Untick any source you'd rather BasicSwap didn't contact, and if you run BasicSwap over [Tor](/docs/user-guides/tor), the remaining requests go through Tor as well.
+Untick any source you'd rather BasicSwap didn't contact for prices, though the order book chart still fetches its history from CoinGecko unless you set **Show Charts** to False. If you run BasicSwap over [Tor](/docs/user-guides/tor), the remaining requests go through Tor as well.
 
 ## The other chart settings
 
 - **Show Charts** turns the order book's price chart on or off.
-- **Enabled Coins** chooses which coins get price data. Leave it blank for the coins you've enabled, enter `all` for every coin BasicSwap knows, or list tickers separated by commas.
+- **Enabled Coins** chooses which coins the order book's price panel shows. Leave it blank for the coins you've enabled, enter `all` for every coin BasicSwap knows, or list tickers separated by commas.

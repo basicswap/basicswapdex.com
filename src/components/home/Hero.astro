@@ -6,8 +6,8 @@
 // Centred: headline over the ribbon, lead, buttons and tagline, then a belt
 // of coin pairs with their live median offer rates sliding past
 // (src/scripts/pair-ticker.ts), then the quick links.
-import { Image, getImage } from 'astro:assets';
 import { MARKETS_URL } from '../../config/site';
+import { Image, getImage } from 'astro:assets';
 import Ribbon from '../Ribbon.astro';
 import Icon from '../Icon.astro';
 import SwapTour from '../btm/SwapTour.astro';
@@ -23,8 +23,14 @@ import wownero from '../../assets/coins/wownero-circle.png';
 import bitcoinCash from '../../assets/coins/bitcoin-cash-circle.png';
 import pivx from '../../assets/coins/pivx-circle.png';
 import decred from '../../assets/coins/decred-circle.png';
+import ethereum from '../../assets/coins/ethereum-circle.png';
+import usdt0 from '../../assets/coins/usdt0-circle.png';
+import usdc from '../../assets/coins/usdc-circle.png';
 
-const C = { BTC: bitcoin, XMR: monero, LTC: litecoin, FIRO: firo, PART: particl, DASH: dash, DOGE: dogecoin, WOW: wownero, BCH: bitcoinCash, PIVX: pivx, DCR: decred };
+// The markets dashboard's order book snapshot.
+const ORDERBOOK_URL = `${MARKETS_URL}/orderbook.json`;
+
+const C = { BTC: bitcoin, XMR: monero, LTC: litecoin, FIRO: firo, PART: particl, DASH: dash, DOGE: dogecoin, WOW: wownero, BCH: bitcoinCash, PIVX: pivx, DCR: decred, ETH: ethereum, USDT0: usdt0, USDC: usdc };
 type T = keyof typeof C;
 // Coin icons for the live ticker, which builds its pills in the browser.
 const icons = Object.fromEntries(
@@ -33,6 +39,7 @@ const icons = Object.fromEntries(
 const PAIRS: [T, T][] = [
   ['BTC', 'XMR'], ['LTC', 'BTC'], ['XMR', 'LTC'], ['FIRO', 'BTC'], ['PART', 'XMR'],
   ['DASH', 'BTC'], ['DOGE', 'LTC'], ['BCH', 'XMR'], ['WOW', 'XMR'], ['PIVX', 'BTC'],
+  ['XMR', 'ETH'], ['XMR', 'USDT0'], ['XMR', 'USDC'],
 ];
 ---
 
@@ -45,8 +52,8 @@ const PAIRS: [T, T][] = [
           <h1>A cross-chain DEX<br />for atomic swaps,<br />without a middleman.</h1>
         </div>
         <p class="lead hero-lead">
-          Swap Bitcoin, Monero, and 10 more coins peer-to-peer and on-chain. BasicSwap is the DEX where you meet other
-          traders to settle atomic swaps directly. Trustless by cryptographic guarantee, not by promise.
+          Swap Bitcoin, Monero, and 13 more coins peer-to-peer and on-chain. BasicSwap is the DEX where you meet other
+          users to settle atomic swaps directly. Trustless by cryptographic guarantee, not by promise.
         </p>
         <div class="actions-row hero-actions">
           <a class="btn btn-primary btn-lg" href="/desktop"><Icon name="download" />Install Desktop</a>
@@ -55,7 +62,7 @@ const PAIRS: [T, T][] = [
         <p class="tagline" data-parity="new">Private<b>.</b> Cross-chain<b>.</b> Decentralized<b>.</b> Non-custodial<b>.</b></p>
       </div>
     </div>
-    <div class="pairs" data-parity="new" data-src={`${MARKETS_URL}/orderbook.json`} data-icons={JSON.stringify(icons)}>
+    <div class="pairs" data-parity="new" data-src={ORDERBOOK_URL} data-icons={JSON.stringify(icons)}>
       <ul class="pairs-track" role="list" aria-hidden="true">
         {
           [0, 1].map(() =>

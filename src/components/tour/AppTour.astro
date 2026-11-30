@@ -1,9 +1,9 @@
 ---
-// The app tour: BasicSwap 0.19.0's own UI, captured page by page with example
+// The app tour: BasicSwap 0.19.4's own UI, captured page by page with example
 // data (tools/app-shots), played as one film with a cursor and camera:
 //   Order book      Monero's price card, then Swap on the best Monero offer
 //   Send a bid      0.1 BTC typed in, Send Bid, the confirmation
-//   Swap progress   the bid page stepping from Sent to Completed
+//   Swap progress   the bid page's tracker stepping from Bid sent to Complete
 //   Smart Buy       0.3 BTC spread over the cheapest Monero offers
 //   Wallets         the balances, then Manage Wallet on Bitcoin: its wallet
 //                   page, deposit address and history (the swap's lock first)
@@ -63,7 +63,11 @@ const script: Record<SceneId, { scroll: [number, string][]; states: [string, num
     scroll: [[8.4, 'top'], [10.0, 'form']],
     states: [['focus', 11.0, 11.5], ['typed1', 11.5, 11.7], ['typed2', 11.7, 11.9], ['typed', 11.9, 12.7], ['filled', 12.7, 13.9], ['modal', 13.9, 15.2], ['confirmHover', 15.2, 17]],
   },
-  swap: { scroll: [[16.6, 'top'], [18.0, 'state']], states: [['s1', 19.0, 20.6], ['s2', 20.6, 22.2], ['s3', 22.2, 23.8], ['s4', 23.8, 25.4], ['s5', 25.4, 27]], fade: 0.25 },
+  swap: {
+    scroll: [[16.6, 'top'], [18.0, 'state']],
+    states: [['s1', 19.0, 20.0], ['s2', 20.0, 21.0], ['s3', 21.0, 22.0], ['s4', 22.0, 23.0], ['s5', 23.0, 24.0], ['s6', 24.0, 25.0], ['s7', 25.0, 27]],
+    fade: 0.25,
+  },
   smartbuy: {
     scroll: [[26.4, 'top'], [27.8, 'form'], [30.0, 'find'], [32.4, 'form']],
     states: [['typed', 28.8, 30.6], ['plan', 30.6, 31.6], ['planTop', 31.6, 33.2], ['placeHover', 33.2, 33.9], ['confirm', 33.9, 36.6]],
@@ -119,6 +123,7 @@ const P = {
   pay: at('smartbuy', 'pay', 'form', -60),
   find: at('smartbuy', 'find', 'find'),
   place: at('smartbuy', 'place', 'form'),
+  progress: at('swap', 'progress', 'state'),
   btc: at('wallets', 'btcManage', 'cards'),
   add: at('amm', 'add', 'tables'),
 };
@@ -161,7 +166,8 @@ const camera = [
   cam(9.2, mid, 1), cam(10.3, mid, 1),
   cam(11.0, [P.field[0] - 250, P.field[1] + 50], 1.4), cam(13.0, [P.field[0] - 250, P.field[1] + 50], 1.4),
   cam(13.9, mid, 1), cam(16.4, mid, 1),
-  cam(18.6, mid, 1), cam(19.4, [W * 0.42, H * 0.36], 1.3), cam(26.0, [W * 0.42, H * 0.36], 1.3),
+  // the swap's progress card, all eight steps and the state in view
+  cam(18.6, mid, 1), cam(19.4, P.progress, 1.06), cam(26.0, P.progress, 1.06),
   cam(26.8, mid, 1), cam(28.2, mid, 1),
   cam(28.9, [P.pay[0] + 60, P.pay[1]], 1.35), cam(29.8, [P.pay[0] + 60, P.pay[1]], 1.35),
   cam(30.5, mid, 1), cam(31.4, [W * 0.62, H * 0.5], 1.2), cam(32.6, [W * 0.62, H * 0.5], 1.2),
@@ -246,7 +252,7 @@ const css = film.css() + '\n' + tabCss;
       <div
         class="view"
         role="img"
-        aria-label="BasicSwap 0.19.0 in use, with example data: the order book is filtered to Monero and its best offer taken, a bid of 0.1 BTC is sent and confirmed, the swap steps from Sent to Completed, Smart Buy spreads 0.3 BTC over the cheapest Monero offers, the Bitcoin wallet shows the swap's lock in its history, then the automated market maker."
+        aria-label="BasicSwap 0.19.4 in use, with example data: the order book is filtered to Monero and its best offer taken, a bid of 0.1 BTC is sent and confirmed, the swap steps from bid sent to complete, Smart Buy spreads 0.3 BTC over the cheapest Monero offers, the Bitcoin wallet shows the swap's lock in its history, then the automated market maker."
         data-tour={JSON.stringify(data)}
       >
         <img class="still" src={src(S.book.base)} alt="" width={W} height={S.book.height} loading="lazy" decoding="async" />
@@ -267,7 +273,7 @@ const css = film.css() + '\n' + tabCss;
       ))
     }
   </div>
-  <p class="note">BasicSwap 0.19.0, with example figures.</p>
+  <p class="note">BasicSwap 0.19.4, with example figures.</p>
 </div>
 
 <style is:inline set:html={css}></style>

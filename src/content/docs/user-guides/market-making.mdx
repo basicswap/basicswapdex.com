@@ -5,14 +5,14 @@ seoTitle: "Automated Market Making (AMM) in BasicSwap"
 description: "Use BasicSwap's built-in AMM to keep offers posted, follow market prices with a set premium, resize offers after partial fills and place automated bids."
 published: 2025-03-14
 ---
-BasicSwap's AMM keeps offers on the order book for you. You describe each offer once, as a template, and the AMM posts it, reposts it when it expires, moves its rate with the market, and shrinks it as it fills. It runs inside BasicSwap, and you set it up entirely from the **AMM** page.
+BasicSwap's AMM keeps offers on the order book for you. You describe each offer once, as a template, and the AMM posts it, reposts it when it expires, moves its rate with the market, and shrinks it as it fills. BasicSwap runs it for you as a background process, and you set it up entirely from the **AMM** page.
 
 ## What it does
 
 - **Reposts offers.** Offers on BasicSwap expire, so a lasting presence on the order book means posting them again and again. The AMM does that, using each template's validity time.
 - **Follows the market.** Each offer's rate can follow the market, from BasicSwap's [price sources](/docs/user-guides/price-data), from the order book, or from both, plus or minus a percentage you choose, and never below your minimum rate.
 - **Tracks your inventory.** After partial fills, the next offer is smaller, so it never offers more than you have left. How far it goes depends on the template's offer type.
-- **Fills existing offers first**, if you want it to. Before posting, the AMM can bid on offers that already fill what you want, and then post only the rest.
+- **Fills existing offers first**, if you want it to. Before posting, the AMM can bid on offers that already fill what you want, and then post only the rest, though this setting only shows with **Debug UI** turned on.
 
 ## Running the AMM
 
@@ -20,7 +20,7 @@ Open **AMM** from the menu, where **Start AMM** runs every enabled template. The
 
 ## Add an offer template
 
-Click **Add New Item** under **Offer Templates** and fill in:
+Click **Add Offer** at the top of the AMM page and fill in:
 
 | Field | What it does |
 |---|---|
@@ -31,12 +31,12 @@ Click **Add New Item** under **Offer Templates** and fill in:
 | **Minimum Rate** | The lowest rate the AMM will ever post, whatever the market does. |
 | **Rate Tweak Percent** | How far above or below the market rate to post, as a positive or negative percentage, so that 1 posts 1% above the market. |
 | **Adjust Rates Based on Market** | Where the market rate comes from, explained in the next section. |
-| **Offer Type** | **Standing** repeats until your wallet would drop below **Minimum Balance**, **One-time** posts once and stops when that offer has filled, and **Fixed total** stops once **Total to Sell** is reached. These match the [offer types](/docs/user-guides/make-offer#offer-types) of a single offer. |
-| **Offer Valid Seconds** | How long each offer stays up before the AMM reposts it, with a fresh rate. Shorter means the rate tracks the market more closely. |
+| **Offer Type** | **Standing** keeps reposting and skips a new offer whenever it would take your wallet below **Minimum Balance**, **One-time** posts once and stops when that offer has filled, and **Fixed total** stops once **Total to Sell** is reached. These match the [offer types](/docs/user-guides/make-offer#offer-types) of a single offer. |
+| **Offer Valid Seconds** | How long each offer stays up, at least 600 seconds, before the AMM reposts it with a fresh rate. Shorter means the rate tracks the market more closely. |
 | **Swap Type** | Adaptor Sig, the default, or Secret Hash. |
 | **Contract Lock Period** | How long a swap has to complete before refunds are possible, 24 hours by default. |
 | **Min Swap Amount** and **Offer Size Increment** | The smallest bid the AMM accepts, and the step by which it shrinks the offer after partial fills. |
-| **Auto Accept Bids** | Accept All Bids, Accept Known Identities, or No Auto Accept. |
+| **Auto Accept Bids** | Accept All Bids, Accept Known Identities, or No Auto Accept. The field only shows with **Debug UI** on, and templates otherwise accept all bids. |
 | **SMSG Address / Identity** | The address the offers come from. |
 
 ## Where rates come from
@@ -56,8 +56,8 @@ The AMM posts the base rate times (1 + tweak ÷ 100), but never less than your m
 
 ## Fill offers before posting
 
-With **Attempt Bids First** on, before posting an offer the AMM looks for offers going the other way that would fill it, bids on them, and posts an offer only for what's left. **Bidding Strategy** sets how keen it is. **Aggressive** bids on everything compatible, **Balanced**, the default, mixes bids and offers, **Conservative** only bids on offers that match your auto-accept strategy, and the last option does the same while picking the best rates first.
+With **Attempt Bids First** on, before posting an offer the AMM looks for offers going the other way that would fill it, bids on them, and posts an offer only for what's left. **Bidding Strategy** picks which offers it bids on. **Aggressive** and **Balanced**, the default, currently both bid on every compatible offer, while **Conservative** and **Best rates from auto-accept offers only** both bid only on offers that accept bids automatically, and every strategy takes the best rates first. These settings only appear with **Debug UI** set to True under **Settings → General**.
 
 ## Experimental bid templates
 
-The AMM can also run bid templates, which buy a coin up to a maximum rate by bidding on existing offers. They're experimental, so the **Bids** tab only appears with **Debug Mode** and **Debug UI** turned on under **Settings → General**. A bid template sets the coins, the amount, the **Maximum Rate**, a **Min Coin To Balance** to keep in the wallet and the number of **Max Concurrent** bids. Its **Offers to Bid On** setting then picks between auto-accept offers only, which is the default, all offers, or only those from known identities.
+The AMM can also run bid templates, which buy a coin up to a maximum rate by bidding on existing offers. They're experimental, so the **Bids** tab and **Add Bid** button only appear with **Debug UI** set to True under **Settings → General**. A bid template sets the coins, the amount, the **Max Rate**, a **Min Coin To Balance** to keep in the wallet and the number of **Max Concurrent** bids. Its **Offers to Bid On** setting then picks between **All Offers**, which the form selects by default, **Auto-Accept Offers Only**, or **Known Identities Only**.

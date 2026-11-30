@@ -14,9 +14,9 @@ BasicSwap's own notes describe its Tor integration as experimental and say it sh
 
 ## What turning it on changes
 
-`basicswap-prepare --enabletor` writes a Tor configuration to `tor/torrc` in your data folder, records the proxy in `basicswap.json`, and edits the config file of every enabled coin so its daemon uses the proxy. Prepare keeps the previous version of each file with `.last` added to its name. Later runs of prepare, such as adding a coin, download over Tor automatically once it's on.
+`basicswap-prepare --enabletor` writes a Tor configuration to `tor/torrc` in your data folder, records the proxy in `basicswap.json`, and edits the config file of every coin in your settings, disabled ones included, so its daemon uses the proxy. Prepare keeps the previous version of each coin's config file with `.last` added to its name. Later runs of prepare, such as adding a coin, download over Tor automatically once it's on.
 
-If your Monero or Wownero wallet uses a [remote node](/docs/user-guides/lightweight-modes#monero-remote-nodes), turning Tor on or off also resets the wallet's trust in that node to "auto", which means it trusts the node only when its address is on your local network. Adding `--trustremotenode` to the same command keeps it trusted.
+If your Monero or Wownero wallet uses a [remote node](/docs/user-guides/lightweight-modes#monero-remote-nodes), turning Tor on or off leaves the wallet's trust in that node as it was. Adding `--trustremotenode` or `--trustremotenode=false` to the same command marks the node as trusted or untrusted.
 
 ## With basicswap-bash
 
@@ -51,7 +51,7 @@ bsx-disabletor
    basicswap-run --datadir=$SWAP_DATADIR
    ```
 
-   BasicSwap's Tor uses ports 9050, 9051 and 5353 on `127.0.0.1`. If the system's own Tor service already runs on 9050, stop it first with `sudo systemctl stop tor`.
+   BasicSwap's Tor uses ports 9050, 9051 and 5353 on `127.0.0.1`. If the system's own Tor service already runs on 9050, stop it and keep it from starting at boot with `sudo systemctl disable --now tor`.
 
 To turn Tor off, stop BasicSwap, run the same prepare command with `--disabletor` in place of `--enabletor`, and stop the Tor process you started.
 
@@ -83,3 +83,7 @@ Docker runs Tor in a second container, set up by `docker-compose_with_tor.yml` i
 On a new install you can download the coin daemons over Tor too. After step 1, run the [configure command](/docs/user-guides/install#configure-the-container) with `docker compose -f docker-compose_with_tor.yml` in place of `docker-compose` and `--usetorproxy` added, then continue with step 2. Some download servers refuse Tor connections, though, so if a download fails, run the configure command again without `--usetorproxy`.
 
 Turning Tor off works the same way, by running step 2 with `--disabletor` in place of `--enabletor`.
+
+## Reach your node over an onion address
+
+From v0.19.4, the Tor page at `http://localhost:12700/tor` can also create an onion address for your own node, which reaches its web UI, API and WebSocket ports over Tor from anywhere without port forwarding. It needs Tor mode on and a [client password](/docs/user-guides/web-ui-authentication) set. **Require a key for each client** is on by default, in which case you name a first client before choosing **Create the address**, and only devices holding a client key can reach it. BasicSwap shows each key just once, as a code to scan, as a key for Tor Browser and as a line for a Tor client's `.auth_private` file, and doesn't keep it, so if a key is lost you add that client again with **Add**. With the setting off, anyone who has the address can reach it, and while the web UI and API still ask for the client password, the WebSocket doesn't. **Forget this address** takes the address down, and creating one again later gives you a new address.

@@ -18,7 +18,8 @@ export type Coin = {
   /** Core version BasicSwap downloads, as in core.py. */
   version: string;
   segwit: boolean;
-  /** Does the chain have scripts (and so secret-hash swaps)? */
+  /** Does BasicSwap lock this coin with scripts? Firo and Dogecoin have
+   *  scripts but swap only on the scriptless side. */
   scripts: boolean;
   light?: 'Electrum' | 'Remote node';
   /** For a core.py without a use_segwit setting (Particl always uses it). */
@@ -37,10 +38,18 @@ export const COIN_LIST: Omit<Coin, 'version' | 'segwit'>[] = [
   { name: 'Bitcoin Cash', ticker: 'BCH', dir: 'bch', scripts: true },
   { name: 'Dash', ticker: 'DASH', dir: 'dash', scripts: true },
   { name: 'Decred', ticker: 'DCR', dir: 'dcr', scripts: true },
-  { name: 'Dogecoin', ticker: 'DOGE', dir: 'doge', scripts: true },
-  { name: 'Firo', ticker: 'FIRO', dir: 'firo', scripts: true },
+  { name: 'Dogecoin', ticker: 'DOGE', dir: 'doge', scripts: false },
+  { name: 'Firo', ticker: 'FIRO', dir: 'firo', scripts: false },
   { name: 'Namecoin', ticker: 'NMC', dir: 'nmc', scripts: true },
   { name: 'PIVX', ticker: 'PIVX', dir: 'pivx', scripts: true },
+];
+
+// EVM coins have no core.py: they swap through contract escrow and connect
+// to a public JSON-RPC node, so the table lists them as they are.
+export const CONTRACT_COINS = [
+  { name: 'Ethereum', ticker: 'ETH' },
+  { name: 'USDT0 on Stable', ticker: 'USDT0' },
+  { name: 'USDC on Arc', ticker: 'USDC' },
 ];
 
 /** Reads the bundled version and segwit use from a coin's core.py. */
@@ -71,7 +80,9 @@ export function getCoinTable(): Promise<CoinTable> {
       return { ref, coins, live: true };
     } catch (err) {
       console.warn(`[coins] Using the snapshot from ${snapshot.ref}: ${(err as Error).message}`);
-      return { ref: snapshot.ref, coins: snapshot.coins as Coin[], live: false };
+      // Take names and flags from COIN_LIST, so only versions come from the snapshot.
+      const coins = (snapshot.coins as Coin[]).map((c) => ({ ...c, ...COIN_LIST.find((l) => l.dir === c.dir) }));
+      return { ref: snapshot.ref, coins, live: false };
     }
   })();
   return cached;

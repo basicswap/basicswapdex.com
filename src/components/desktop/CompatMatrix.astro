@@ -1,12 +1,15 @@
 ---
 // Which coins swap with which, and by what method. Data from the legacy
-// Desktop page. Cells: A adaptor signature, H secret hash, V one-time VES.
-// Columns are the coin you send, rows the coin you receive.
+// Desktop page, plus the EVM coins added in v0.19.4. Cells: A adaptor
+// signature, H secret hash, V one-time VES, E contract escrow. Columns are the
+// coin you send, rows the coin you receive. The EVM coins (ETH, USDT0, USDC)
+// swap only by contract escrow, with every non-EVM coin and never with each
+// other.
 //
 // On top, a pair finder: pick what you send and receive, read whether and how
 // it swaps, and see the cell light up below (src/scripts/compat-matrix.ts).
 // The table groups the coins (with scripts, Particl's private balances, the
-// scriptless CryptoNote coins), shows logos and marks (the letters stay as
+// scriptless CryptoNote coins, the EVM coins), shows logos and marks (the letters stay as
 // text for screen readers), and draws a crosshair on the hovered cell. Below
 // 48rem it turns into a list, one coin per row. Without JS the table and list
 // still work; only the finder and the crosshair need it.
@@ -22,24 +25,30 @@ import firo from '../../assets/coins/firo-circle.png';
 import doge from '../../assets/coins/dogecoin-circle.png';
 import pivx from '../../assets/coins/pivx-circle.png';
 import wownero from '../../assets/coins/wownero-circle.png';
+import ethereum from '../../assets/coins/ethereum-circle.png';
+import usdt0 from '../../assets/coins/usdt0-circle.png';
+import usdc from '../../assets/coins/usdc-circle.png';
 
-// The legacy order and data: LEGACY[receive][send].
-const LEGACY_COLS = ['BTC', 'BCH', 'DASH', 'DCR', 'DOGE', 'FIRO', 'LTC', 'NMC', 'PART', 'PART anon', 'PART blind', 'PIVX', 'WOW', 'XMR'];
+// The legacy order and data, with the EVM coins on the end: LEGACY[receive][send].
+const LEGACY_COLS = ['BTC', 'BCH', 'DASH', 'DCR', 'DOGE', 'FIRO', 'LTC', 'NMC', 'PART', 'PART anon', 'PART blind', 'PIVX', 'WOW', 'XMR', 'ETH', 'USDT0', 'USDC'];
 const LEGACY: Record<string, string[]> = {
-  BTC: ['', 'A', 'AH', 'AH', 'A', 'A', 'AH', 'AH', 'AH', 'A', 'A', 'AH', 'A', 'A'],
-  BCH: ['A', '', '', 'A', '', '', 'A', 'A', 'A', 'V', 'A', '', 'V', 'V'],
-  DASH: ['AH', '', '', 'AH', '', '', 'AH', 'AH', 'AH', '', 'A', 'H', '', ''],
-  DCR: ['AH', 'A', 'AH', '', 'A', 'A', 'AH', 'AH', 'AH', 'A', 'A', 'AH', 'A', 'A'],
-  DOGE: ['A', '', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', ''],
-  FIRO: ['A', '', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', ''],
-  LTC: ['AH', 'A', 'AH', 'AH', 'A', 'A', '', 'AH', 'AH', 'A', 'A', 'AH', 'A', 'A'],
-  NMC: ['AH', 'A', 'AH', 'AH', 'A', 'A', 'AH', '', 'AH', 'A', 'A', 'AH', 'A', 'A'],
-  PART: ['AH', 'A', 'AH', 'AH', 'A', 'A', 'AH', 'AH', '', 'A', 'A', 'AH', 'A', 'A'],
-  'PART anon': ['A', 'V', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', ''],
-  'PART blind': ['A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', '', '', 'A', 'A'],
-  PIVX: ['AH', '', 'H', 'AH', '', '', 'AH', 'AH', 'AH', '', '', '', '', ''],
-  WOW: ['A', 'V', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', ''],
-  XMR: ['A', 'V', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', ''],
+  BTC: ['', 'A', 'AH', 'AH', 'A', 'A', 'AH', 'AH', 'AH', 'A', 'A', 'AH', 'A', 'A', 'E', 'E', 'E'],
+  BCH: ['A', '', '', 'A', '', '', 'A', 'A', 'A', 'V', 'A', '', 'V', 'V', 'E', 'E', 'E'],
+  DASH: ['AH', '', '', 'AH', '', '', 'AH', 'AH', 'AH', '', 'A', 'H', '', '', 'E', 'E', 'E'],
+  DCR: ['AH', 'A', 'AH', '', 'A', 'A', 'AH', 'AH', 'AH', 'A', 'A', 'AH', 'A', 'A', 'E', 'E', 'E'],
+  DOGE: ['A', '', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', '', 'E', 'E', 'E'],
+  FIRO: ['A', '', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', '', 'E', 'E', 'E'],
+  LTC: ['AH', 'A', 'AH', 'AH', 'A', 'A', '', 'AH', 'AH', 'A', 'A', 'AH', 'A', 'A', 'E', 'E', 'E'],
+  NMC: ['AH', 'A', 'AH', 'AH', 'A', 'A', 'AH', '', 'AH', 'A', 'A', 'AH', 'A', 'A', 'E', 'E', 'E'],
+  PART: ['AH', 'A', 'AH', 'AH', 'A', 'A', 'AH', 'AH', '', 'A', 'A', 'AH', 'A', 'A', 'E', 'E', 'E'],
+  'PART anon': ['A', 'V', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', '', 'E', 'E', 'E'],
+  'PART blind': ['A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', '', '', 'A', 'A', 'E', 'E', 'E'],
+  PIVX: ['AH', '', 'H', 'AH', '', '', 'AH', 'AH', 'AH', '', '', '', '', '', 'E', 'E', 'E'],
+  WOW: ['A', 'V', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', '', 'E', 'E', 'E'],
+  XMR: ['A', 'V', '', 'A', '', '', 'A', 'A', 'A', '', 'A', '', '', '', 'E', 'E', 'E'],
+  ETH: ['E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', '', '', ''],
+  USDT0: ['E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', '', '', ''],
+  USDC: ['E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', '', '', ''],
 };
 const method = (send: string, recv: string) => LEGACY[recv][LEGACY_COLS.indexOf(send)];
 
@@ -48,6 +57,7 @@ const GROUPS = [
   { label: 'Coins with scripts', coins: ['BTC', 'BCH', 'DASH', 'DCR', 'DOGE', 'FIRO', 'LTC', 'NMC', 'PART', 'PIVX'] },
   { label: 'Particl private balances', coins: ['PART anon', 'PART blind'] },
   { label: 'Scriptless (CryptoNote)', coins: ['WOW', 'XMR'] },
+  { label: 'EVM (contract escrow)', coins: ['ETH', 'USDT0', 'USDC'] },
 ];
 const COINS = GROUPS.flatMap((g) => g.coins);
 const groupStart = new Set(GROUPS.slice(1).map((g) => g.coins[0]));
@@ -55,11 +65,12 @@ const groupStart = new Set(GROUPS.slice(1).map((g) => g.coins[0]));
 const NAMES: Record<string, string> = {
   BTC: 'Bitcoin', BCH: 'Bitcoin Cash', DASH: 'Dash', DCR: 'Decred', DOGE: 'Dogecoin', FIRO: 'Firo',
   LTC: 'Litecoin', NMC: 'Namecoin', PART: 'Particl', 'PART anon': 'Particl (anon)', 'PART blind': 'Particl (blind)',
-  PIVX: 'PIVX', WOW: 'Wownero', XMR: 'Monero',
+  PIVX: 'PIVX', WOW: 'Wownero', XMR: 'Monero', ETH: 'Ethereum', USDT0: 'USDT0 (Stable)', USDC: 'USDC (Arc)',
 };
 const LOGOS: Record<string, ImageMetadata> = {
   BTC: bitcoin, BCH: bch, DASH: dash, DCR: decred, DOGE: doge, FIRO: firo, LTC: litecoin,
   PART: particl, 'PART anon': particl, 'PART blind': particl, PIVX: pivx, WOW: wownero, XMR: monero,
+  ETH: ethereum, USDT0: usdt0, USDC: usdc,
 };
 const logo = Object.fromEntries(
   await Promise.all(Object.entries(LOGOS).map(async ([k, src]) => [k, (await getImage({ src, width: 40, height: 40, format: 'webp' })).src])),
@@ -76,7 +87,7 @@ const list = COINS.map((send) => ({
   pairs: COINS.filter((recv) => recv !== send && method(send, recv)).map((recv) => ({ recv, m: method(send, recv) })),
 }));
 
-const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS, cells: LEGACY };
+const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS, cells: LEGACY, evm: GROUPS[3].coins };
 ---
 
 <div class="compat">
@@ -109,6 +120,7 @@ const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS,
       <li><span class="mk mk-a" aria-hidden="true"></span> adaptor signature</li>
       <li><span class="mk mk-h" aria-hidden="true"></span> secret hash</li>
       <li><span class="mk mk-v" aria-hidden="true"></span> one-time VES</li>
+      <li><span class="mk mk-e" aria-hidden="true"></span> contract escrow</li>
       <li><span class="mk mk-none" aria-hidden="true"></span> not compatible</li>
     </ul>
     <p class="axis">columns: you send &middot; rows: you receive</p>
@@ -158,6 +170,7 @@ const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS,
                         {m.includes('A') && m.includes('H') && ' '}
                         {m.includes('H') && <span class="m h">H</span>}
                         {m.includes('V') && <span class="m v">V</span>}
+                        {m.includes('E') && <span class="m e">E</span>}
                       </td>
                     );
                   })}
@@ -192,6 +205,7 @@ const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS,
                     {m.includes('A') && <span class="mk mk-a" title="adaptor signature" />}
                     {m.includes('H') && <span class="mk mk-h" title="secret hash" />}
                     {m.includes('V') && <span class="mk mk-v" title="one-time VES" />}
+                    {m.includes('E') && <span class="mk mk-e" title="contract escrow" />}
                   </span>
                 </li>
               ))}
@@ -207,6 +221,7 @@ const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS,
     <li><span class="data">A</span> adaptor signature</li>
     <li><span class="data">H</span> secret hash</li>
     <li><span class="data">V</span> one-time VES</li>
+    <li><span class="data">E</span> contract escrow</li>
     <li><span class="data">blank</span> not compatible</li>
   </ul>
   <p class="visually-hidden">columns send &middot; rows receive</p>
@@ -379,6 +394,13 @@ const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS,
     rotate: 45deg;
     border-radius: 1px;
     background: var(--success);
+  }
+
+  .compat :global(.mk-e) {
+    width: 0.58rem;
+    height: 0.58rem;
+    border-radius: 2px;
+    background: var(--warning);
   }
 
   .compat :global(.mk-none) {
@@ -570,6 +592,13 @@ const finderData = { coins: COINS, names: NAMES, logos: logo, cols: LEGACY_COLS,
     rotate: 45deg;
     border-radius: 1px;
     background: var(--success);
+  }
+
+  td .e {
+    width: 0.58rem;
+    height: 0.58rem;
+    border-radius: 2px;
+    background: var(--warning);
   }
 
   /* the crosshair (set by the script) and the finder's pair */

@@ -10,7 +10,8 @@
     "check:links": "node tools/check-links.mjs",
     "docs:cards": "node tools/docs-cards.mjs",
     "docs:shots": "node tools/app-shots/docs-shots.mjs",
-    "check:docs": "node tools/check-docs-commands.mjs"
+    "check:docs": "node tools/check-docs-commands.mjs",
+    "x:counts": "node tools/x-counts.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.3",

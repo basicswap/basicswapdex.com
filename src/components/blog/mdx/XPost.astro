@@ -1,0 +1,273 @@
+---
+// A post on X drawn here, the way the YouTube component draws its own poster:
+// nothing loads from X. The post's text is the slot, an optional video or
+// image poster links to the post, and an optional quoted post shows its
+// author and a short excerpt. Every part links out to x.com. Reply, repost
+// and like counts come from src/lib/x-posts.ts, fetched once per build.
+import { Image } from 'astro:assets';
+import { postImage } from '../../../lib/blog-images';
+import Icon from '../../Icon.astro';
+import Logo from '../../Logo.astro';
+import { xPostCounts } from '../../../lib/x-posts';
+
+interface Quote {
+  url: string;
+  name: string;
+  handle: string;
+  date: string;
+  excerpt: string;
+}
+interface Props {
+  url: string;
+  name: string;
+  handle: string;
+  /** As shown under the post, e.g. "11:21 AM · Nov 28, 2026". */
+  date: string;
+  /** ISO date for the <time> element. */
+  datetime: string;
+  /** "./images/<file>", the first frame of the post's video or its image. */
+  poster?: string;
+  posterAlt?: string;
+  video?: boolean;
+  quote?: Quote;
+}
+const { url, name, handle, date, datetime, poster, posterAlt = '', video = false, quote } = Astro.props;
+const image = poster ? postImage(poster) : undefined;
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+const id = url.match(/\/status\/(\d+)/)?.[1];
+const counts = id ? await xPostCounts(id) : undefined;
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const stats = counts
+  ? [
+      { n: counts.replies, one: 'reply', many: 'replies', d: 'M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z' },
+      { n: counts.reposts, one: 'repost', many: 'reposts', d: 'M4 9.5 7 6.5l3 3M7 6.5V15a2 2 0 0 0 2 2h4.5M20 14.5l-3 3-3-3M17 17.5V9a2 2 0 0 0-2-2h-4.5' },
+      { n: counts.likes, one: 'like', many: 'likes', d: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z' },
+    ]
+  : [];
+---
+
+<figure class="xpost">
+  <header>
+    <a class="who" href={`https://x.com/${handle}`} {...ext}>
+      <span class="avatar"><Logo mark height={22} /></span>
+      <span class="names">
+        <span class="name">{name}</span>
+        <span class="handle">@{handle}</span>
+      </span>
+    </a>
+    <a class="brand" href={url} {...ext} aria-label="View this post on X"><Icon name="x" size={18} /></a>
+  </header>
+
+  <div class="text flow"><slot /></div>
+
+  {
+    image && (
+      <a class="media" href={url} {...ext}>
+        <Image src={image} alt={posterAlt} widths={[640, 960, image.width].filter((w) => w <= image.width)} sizes="(min-width: 50rem) 44rem, 100vw" />
+        {video && (
+          <span class="play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M8 5.5v13l11-6.5z" /></svg>
+          </span>
+        )}
+      </a>
+    )
+  }
+
+  {
+    quote && (
+      <a class="quote" href={quote.url} {...ext}>
+        <span class="qhead">
+          <span class="name">{quote.name}</span>
+          <span class="handle">@{quote.handle} · {quote.date}</span>
+        </span>
+        <span class="qtext">{quote.excerpt}</span>
+      </a>
+    )
+  }
+
+  <footer>
+    <time datetime={datetime}>{date}</time>
+    {
+      stats.length > 0 && (
+        <ul class="stats" role="list">
+          {stats.map((s) => (
+            <li aria-label={`${s.n.toLocaleString('en')} ${s.n === 1 ? s.one : s.many}`}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d={s.d} /></svg>
+              <span aria-hidden="true">{compact.format(s.n)}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <a href={url} {...ext}>View on X <Icon name="external" size={12} /></a>
+  </footer>
+</figure>
+
+<style>
+  .xpost {
+    max-width: 36rem;
+    margin: var(--space-6) auto;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--gray-900);
+  }
+
+  .names {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .name {
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .handle {
+    font-size: 0.9em;
+    color: var(--text-muted);
+  }
+
+  .brand {
+    color: var(--text);
+  }
+
+  .text {
+    --flow: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  .text :global(p) {
+    margin: 0;
+  }
+
+  .text :global(p + p) {
+    margin-top: var(--space-3);
+  }
+
+  .media {
+    position: relative;
+    display: block;
+    margin-top: var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .media :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+
+  .play {
+    position: absolute;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: #fff;
+    background: rgb(17 24 39 / 0.72);
+    border: 1px solid rgb(255 255 255 / 0.25);
+  }
+
+  .quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .qhead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    align-items: baseline;
+  }
+
+  .qtext {
+    color: var(--text-muted);
+    font-size: 0.95em;
+  }
+
+  .quote:hover,
+  .media:hover {
+    border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+  }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+    font-size: 0.9em;
+    color: var(--text-muted);
+  }
+
+  .stats {
+    display: flex;
+    gap: var(--space-4);
+    margin: 0 auto 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .stats li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+</style>

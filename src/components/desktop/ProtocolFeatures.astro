@@ -15,6 +15,10 @@ import firo from '../../assets/coins/firo-circle.png';
 import doge from '../../assets/coins/dogecoin-circle.png';
 import pivx from '../../assets/coins/pivx-circle.png';
 import wownero from '../../assets/coins/wownero-circle.png';
+import namecoin from '../../assets/coins/namecoin-circle.png';
+import ethereum from '../../assets/coins/ethereum-circle.png';
+import usdt0 from '../../assets/coins/usdt0-circle.png';
+import usdc from '../../assets/coins/usdc-circle.png';
 
 interface Props {
   items: { n: string; title: string; body: string }[];
@@ -42,7 +46,8 @@ const ICONS = [
   '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
 ];
 const feats = items.map((f, i) => ({ ...f, icon: ICONS[i] }));
-const coins = [bitcoin, monero, litecoin, particl, bch, dash, decred, firo, doge, pivx, wownero];
+// In the order the coins card lists them.
+const coins = [bitcoin, monero, ethereum, usdt0, usdc, litecoin, particl, bch, dash, decred, firo, doge, namecoin, pivx, wownero];
 const [selfHosted, decentralized, privacy, fees, allCoins, amm] = feats;
 ---
 
@@ -58,7 +63,7 @@ const [selfHosted, decentralized, privacy, fees, allCoins, amm] = feats;
         </div>
         <div class="v2-art v2-nodes" aria-hidden="true" data-parity="new">
           {['BTC', 'XMR', 'LTC'].map((t) => (
-            <span class="node"><i />{t} core<b>synced</b></span>
+            <span class="node">{t} core<b>synced</b></span>
           ))}
         </div>
       </li>
@@ -77,7 +82,7 @@ const [selfHosted, decentralized, privacy, fees, allCoins, amm] = feats;
         <div class="v2-copy">
           <span class="glyph"><svg viewBox="0 0 24 24" set:html={privacy.icon} /></span>
           <h3>{privacy.title}</h3>
-          <p>{privacy.body}</p>
+          <p set:html={privacy.body} />
         </div>
         <div class="v2-art v2-tor" aria-hidden="true" data-parity="new">
           <span>you</span><i /><span class="hop">Tor</span><i /><span class="hop">Tor</span><i /><span>network</span>
@@ -205,14 +210,6 @@ const [selfHosted, decentralized, privacy, fees, allCoins, amm] = feats;
     font: 500 var(--step--1) var(--font-mono);
   }
 
-  .node i {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--success);
-    box-shadow: 0 0 8px var(--success);
-  }
-
   .node b {
     margin-left: auto;
     color: var(--success);
@@ -248,15 +245,18 @@ const [selfHosted, decentralized, privacy, fees, allCoins, amm] = feats;
     background: repeating-linear-gradient(90deg, var(--border-strong) 0 4px, transparent 4px 8px);
   }
 
+  /* 15 logos as three even rows of five. They shrink a little on narrow
+     tablets rather than squeezing the card's copy. */
   .v2-coins {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 2.5rem));
     gap: var(--space-2);
   }
 
   .v2-coins :global(img) {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
     border-radius: 50%;
     box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.6);
   }

@@ -1,0 +1,263 @@
+---
+title: "BasicSwap v0.19.4: Monero Pairs with Ethereum, USDT0 and USDC"
+seoTitle: "BasicSwap v0.19.4: XMR Pairs with ETH, USDT0 and USDC"
+date: 2026-11-30
+author: "BasicSwap Team"
+tags: ["News", "Release", "Coin Update"]
+description: "BasicSwap v0.19.4 lists Ethereum, USDT0 on Stable and USDC on Arc, paired with Monero from 08:00 UTC on November 30. The release also redesigns the bid page, adds onion access to your node over Tor, and checks that Monero wallets are ready before a swap starts."
+seoDescription: "BasicSwap v0.19.4 lists ETH, USDT0 (Stable) and USDC (Arc) against Monero from November 30, with contract escrow swaps, a new bid page and onion access."
+thumbnail: ./images/Medium_BSX_19_4.jpg
+banner: ./images/Blog_BSX_19_4.jpg
+---
+BasicSwap now lists Ethereum, USDT0 and USDC. **Starting November 30 at 08:00 UTC, you can trade XMR for ETH, USDT0 or USDC straight from your own wallet, with no account to open and no one holding your funds along the way.** November 30 is also the day KuCoin delists Monero and closes its XMR/USDT, XMR/USDC, XMR/ETH and XMR/BTC markets, and we chose the date on purpose.
+
+<XPost
+  url="https://x.com/BasicSwapDEX/status/2126713124690547087"
+  name="BasicSwap DEX"
+  handle="BasicSwapDEX"
+  date="Nov 28, 2026"
+  datetime="2026-11-28"
+  poster="./images/x-post-xmr-listings-poster.jpg"
+  posterAlt="The listing animation's opening frame: New XMR pairs, Nov 30, 2026, 08:00 UTC"
+  video
+  quote={{
+    url: "https://x.com/TheBlockCo/status/2125975322893967440",
+    name: "The Block",
+    handle: "TheBlockCo",
+    date: "Nov 26",
+    excerpt: "THE BLOCK: Crypto exchange KuCoin said it will delist privacy coin Monero $XMR on Nov. 30…",
+  }}
+>
+
+🚨 New [@monero](https://x.com/monero) listings on BasicSwap
+
+XMR/USDT0 (Stable), XMR/USDC (Arc) and XMR/ETH go live Nov 30 at 08:00 UTC.
+
+When the new build ships, update BasicSwap Desktop and enable USDT0, USDC and ETH.
+
+Holding $XMR or stables? Post offers at 08:00 UTC and be the first liquidity on these books.
+
+</XPost>
+
+Exchanges keep dropping Monero, and every delisting leaves holders with fewer places to trade. On BasicSwap, every trade happens on-chain and directly between two users' wallets, with no middleman in between who could decide which pairs people are allowed to trade, so there's nobody who can delist XMR/ETH, XMR/USDT0 or XMR/USDC the way KuCoin is delisting its Monero markets.
+
+To trade the new coins, both you and the user on the other side of the swap need to be on v0.19.4 and to have added the coin you're trading, which you do through the [add a coin procedure](/docs/user-guides/enable-disable-coins) once you've updated, using `ethereum`, `stable` for USDT0 or `arc` for USDC as the coin name.
+
+**Beyond the new listings, v0.19.4 brings a redesigned bid page, a way to reach your node through its own onion address, and a long run of fixes spread over 91 commits.** We'll start with the new pairs and then work through everything else.
+
+## XMR/ETH, XMR/USDT0 and XMR/USDC
+
+Ethereum, USDT0 and USDC trade through a new swap type that BasicSwap calls **Contract Escrow**. Monero is the reason for this launch, but the swap type isn't limited to it and works with the other coins BasicSwap supports as well, apart from Litecoin MWEB, while the one pairing it rules out is two EVM coins against each other ([PR #876](https://github.com/basicswap/basicswap/pull/876), [PR #882](https://github.com/basicswap/basicswap/pull/882)).
+
+| Coin | Network | Minimum | Maximum | Lock confirmations |
+| --- | --- | --- | --- | --- |
+| ETH | Ethereum | 0.005 ETH | 10 ETH | 4 |
+| USDT0 | Stable | 1 USDT0 | 15,000 USDT0 | 2 |
+| USDC | Arc | 1 USDC | 15,000 USDC | 1 |
+
+On Stable and Arc, the stablecoin itself pays for gas, which means a USDT0 or USDC wallet never needs a second token just to move funds. Whichever of the three coins you use, BasicSwap tracks EVM amounts to 8 decimal places.
+
+### How a contract escrow swap works
+
+The side giving up the EVM coin always locks first, but that only sets the order of the locks, and swaps run in both directions, so you can buy or sell Monero against ETH, USDT0 or USDC from either side of the book.
+
+On Ethereum the ETH goes into a SwapCreator contract, while on Stable and Arc each swap gets an escrow address of its own, so an issuer freezing an escrow address can only ever touch that one swap. The Monero side then locks its XMR to an address that needs a key half from each user, and when it claims the EVM coins, its key half goes on chain and lets the EVM side sweep the Monero. BasicSwap runs every check, lock and claim on its own, from verifying the contract's code to checking the USDT0 and USDC freeze lists, so once a bid is accepted there's nothing for either user to do by hand.
+
+If a swap stalls, the offer's window length sets three back-to-back windows to lock, claim and refund, although the Monero side only has about two hours, plus time for confirmations, to send its lock before the EVM side takes its coins back. A refund gives each side its coins back the same way, and the Monero side can still claim after the last window closes, so nobody's coins get stuck.
+
+### Gas, network fees and your EVM wallet
+
+The EVM side pays the gas for its lock and, when the other side's EVM wallet runs short, tops it up with enough of the coin to pay for the claim, so a user coming from Monero can receive ETH, USDT0 or USDC without holding any beforehand. It also keeps a refund reserve for each open swap, and offers, bids and accepts check that the EVM wallet can cover the amount plus those fees, while the wallet on the other side has to cover its amount, plus its lock fee on coins other than Monero and Wownero ([commit `6a2e161`](https://github.com/basicswap/basicswap/commit/6a2e1616)).
+
+Every EVM coin has a **Max Fee Per Gas (gwei)** setting, which is 5 gwei on Ethereum and has no cap on Stable and Arc unless you set one. While fees sit above the cap, BasicSwap holds off on signing new transactions. Once a deadline gets close, it re-sends a stuck claim or refund at the going fee, and a refund gets signed above the cap if needed, both when the Monero lock never arrives and near the end of the refund window. A claim that hasn't been sent yet always stays under the cap, though, so on a busy network a cap set too low can hold one up.
+
+There's no EVM node to download, since BasicSwap connects to public JSON-RPC nodes with failover, over Tor in Tor mode, and you can add your own node from the Settings page and click **Use** on it, while setting **Automatically Select Node** to False keeps BasicSwap on that node alone.
+
+BasicSwap doesn't use any third-party Ethereum libraries for this, since its own code handles signing, encoding and JSON-RPC calls, so the only dependency change in v0.19.4 is a newer pycryptodome ([commit `b0c31f8`](https://github.com/basicswap/basicswap/commit/b0c31f86), [commit `51717b1`](https://github.com/basicswap/basicswap/commit/51717b10)).
+
+Your EVM accounts come from your BasicSwap recovery phrase, but on a derivation path MetaMask and similar wallets don't follow, so opening an account elsewhere takes the private key that `basicswap-prepare` prints once when it adds the coin.
+
+<Callout type="warning" title="Write down the printed private key">
+BasicSwap only needs your recovery phrase, but that key is the one way into the account from another wallet, and BasicSwap won't show it again.
+</Callout>
+
+For now, EVM swaps always pay into your own BasicSwap wallet rather than a separate address, and you can't bid on your own EVM offer.
+
+### Add ETH, USDT0 or USDC
+
+Once you've [updated to v0.19.4](#install-the-latest-basicswap-update), you add each coin the same way as any other, using `ethereum` for ETH, `stable` for USDT0 and `arc` for USDC as the coin name. There's no daemon to download or chain to sync, so the coins are ready as soon as BasicSwap starts again, and you can give your own node's URL while adding them, with the public nodes kept as a fallback. The [enable or disable coins guide](/docs/user-guides/enable-disable-coins#ethereum-usdt0-and-usdc) has the commands for basicswap-bash, Docker and source installs.
+
+## Other notable updates
+
+### A redesigned bid page
+
+Contract escrow swaps share their bid page with adaptor-signature swaps, and that page has been rebuilt for this release. It now opens by telling you whether you sent or received the bid, with what you send and what you receive shown side by side. Below that sits a progress tracker that follows the swap through its eight steps, from the bid being sent to the swap completing, with a timestamp on most of the steps it has reached, and if the swap fails, the last step shows the state it ended in. Further down, a **Safety deadlines** card explains when locked coins can be refunded or claimed, and an **Activity** card lists states and events together with the newest first. The transaction details are still there under **Technical details**, and the dot on the **Refresh** button still shows whether live updates are connected ([commit `544db40`](https://github.com/basicswap/basicswap/commit/544db40c)).
+
+<figure>
+  <Img src="./images/bid-page-xmr-usdt0-v019_4.jpg" alt="The redesigned BasicSwap bid page for an XMR to USDT0 contract escrow swap, with the USDT0 lock released and the claim in progress" width="2540" height="1858" />
+</figure>
+
+The unlock page behaves better as well, picking up a fresh form token after a wrong password so that the next attempt goes through without a reload ([PR #888](https://github.com/basicswap/basicswap/pull/888)).
+
+### Reach your node over an onion address
+
+The Tor page can now publish your BasicSwap web interface, API and WebSocket as a Tor onion service, which gives you a way to reach your node from another device without opening a port. Turning it on takes Tor mode and a client password, and by default every device also needs a client key of its own. When you add a device, you give it a name, and BasicSwap shows its key once as a QR code alongside the raw key for Tor Browser, keeping only the public half on your node. If a key gets lost, you remove that client and add it again. The onion's own key lives in BasicSwap's settings, which keeps the address the same across restarts, and **Forget this address** takes it down when you no longer want it ([PR #867](https://github.com/basicswap/basicswap/pull/867)).
+
+Tor mode also affects startup, which now waits for Tor to be up before setting up the coins, since the check of a remote Monero daemon goes through Tor and used to run before anything had checked that Tor was ready. The wait lasts as long as the existing `startup_timeout` allows, 600 seconds by default.
+
+### Monero wallets and swap readiness
+
+Before this release, BasicSwap skipped Monero and Wownero when it checked that both coins' wallets were ready. It now opens the wallet and checks that it has finished syncing before posting an offer, sending or accepting a bid, or auto-accepting one. While the wallet is still syncing, those actions stop with a temporary error, and an auto-accept holds the bid and tries it again later instead of turning it down ([PR #872](https://github.com/basicswap/basicswap/pull/872)).
+
+Alongside that check come two fixes to the Monero wallet itself, the first being that a `get_address` call that times out while the wallet is busy refreshing no longer reopens the wallet, something that used to restart the refresh from its last save, and the second that a wallet that fails to open for a moment no longer gets created all over again ([PR #863](https://github.com/basicswap/basicswap/pull/863)).
+
+### Fees, offers and the AMM
+
+On the fee side, the Settings page has a new **Offer Fee Rate Increase (%)** setting for each coin apart from Monero, Wownero and the EVM coins. It adds a percentage on top of the fee rate your offers use for that coin, so their transactions confirm sooner when the network is busy, and it applies whether you post an offer from the form, the API or the AMM. It starts at 0, so it adds nothing until you change it. The same update also fixes two fee bugs, one where BasicSwap looked up the fee increase options on offers under the wrong names and ignored them in most cases, and another where an error in the offer form left a reverse offer's lock transaction on a basic fee estimate instead of one that followed the offer's fee settings ([PR #881](https://github.com/basicswap/basicswap/pull/881)).
+
+Fee estimates from Electrum, which Bitcoin and Litecoin can use, now keep their fraction instead of being rounded down to whole sat/vB. If the server has no estimate to give, BasicSwap falls back on the last one it received, and if it hasn't had one since BasicSwap started, it raises a temporary error, which a swap in progress retries later. That replaces the old fallback of 1 sat/vB, and in the meantime the wallet and offer pages show the fee rate as "Unknown" instead of failing.
+
+The AMM script now works within each coin's own limits. BasicSwap accepts an amount exactly equal to a coin's minimum or maximum, where it used to reject it, and lists both limits in `/json/coins`, so the AMM reads each coin's real minimum instead of using 0.001 for all of them. With those limits known, the AMM shrinks an offer that's too large for either coin, and when your balance can't cover the template's minimum swap amount, which is never lower than the coin's minimum, it skips that template instead of sending an offer the node would refuse. Templates with a `fixed_total`, which sell a set amount in total, now also count what sold through offers revoked while a swap was still running, so they stop posting new offers once the total is reached. When an offer sells Monero or Wownero, the AMM also sets aside the fee for the lock transaction, which is what BasicSwap checks the wallet against before posting ([PR #879](https://github.com/basicswap/basicswap/pull/879), [PR #864](https://github.com/basicswap/basicswap/pull/864), [PR #889](https://github.com/basicswap/basicswap/pull/889)).
+
+<Callout type="info" title="AMM users">
+The AMM script in v0.19.4 reads coin minimums and maximums from `/json/coins`, and only a v0.19.4 node returns them, so the node and the script need to be updated together.
+</Callout>
+
+A few related fixes change how bids meet offers, so that Smart Buy now plans again when any offer in the book is revoked, a reverse bid whose auto-accept was held back is now sized from its own side when it's checked again, and matching a bid to the offer's rate can no longer trim it below the offer's minimum ([PR #866](https://github.com/basicswap/basicswap/pull/866), [PR #869](https://github.com/basicswap/basicswap/pull/869), [PR #874](https://github.com/basicswap/basicswap/pull/874)).
+
+### Fewer SMSG addresses to scan
+
+By default, every offer and bid gets an SMSG receiving address of its own, and until now BasicSwap never switched any of them off on its own, so the number of addresses particld receives on, and scans when the wallet unlocks, only ever grew and unlocking slowed down over time. This release disables the addresses of offers and bids that nothing live uses anymore, up to 500 at a time while the SMSG network is active, and turns a bid's address back on if you reset that bid. At startup, BasicSwap also checks its receive flags against particld, which only saves them on a clean shutdown and could otherwise come back with stale ones ([PR #877](https://github.com/basicswap/basicswap/pull/877)).
+
+### Price sources
+
+On the pricing side, BasicSwap adds Hyperliquid's perpetual mark prices as a rate source for BTC, ETH, XMR, LTC, BCH, DASH and DOGE, and it stops using KuCoin for the XMR price and MEXC for XMR and Dash prices now that both exchanges have delisted those coins. Monero's price now comes from CoinGecko first, and when that isn't available, BasicSwap tries Kraken, Hyperliquid, CoinPaprika and neroswap in that order ([PR #886](https://github.com/basicswap/basicswap/pull/886), [PR #865](https://github.com/basicswap/basicswap/pull/865)).
+
+### Smaller fixes
+
+The rest of the release is made up of smaller fixes:
+
+- Bitcoin-family and Decred coin B spends use the lock output BasicSwap checked, not the first output paying the lock script ([commit `67fd532`](https://github.com/basicswap/basicswap/commit/67fd5329)).
+- Particl Blind and Anon coin B locks are found however many transactions the wallet holds, and an output of another type paying the same address no longer breaks the lookup ([commit `46b2bc3`](https://github.com/basicswap/basicswap/commit/46b2bc3f)).
+- Decred looks up a confirmed transaction through the wallet, and it no longer loses one once that transaction's first output is spent ([commit `c32193a`](https://github.com/basicswap/basicswap/commit/c32193ad)).
+- The warning when a swap's restore height gets clamped now names the coin ([PR #871](https://github.com/basicswap/basicswap/pull/871)).
+- The log file is written as UTF-8, message errors log a short message ID, and protocol refusals and temporary API errors log without a traceback.
+- Virtual environments, git data and caches stay out of the Docker build context.
+
+## Install the latest BasicSwap update
+
+To install, [update BasicSwap through the usual process](/docs/user-guides/update) and relaunch.
+
+<Callout type="info" title="What to expect on upgrade">
+Back up your BasicSwap data folder, `~/coinswaps` or `/var/data/coinswaps` with Docker, before updating. On the first start, BasicSwap upgrades its database from version 42 to 43, which adds tables for EVM swaps and the EVM wallet. The adaptor-signature and secret-hash protocols haven't changed, so swaps with v0.19.2 nodes work as before, except that a v0.19.2 node won't accept an offer sized exactly at a coin's minimum or maximum, which v0.19.4 now allows, while ETH, USDT0 and USDC swaps need both sides on v0.19.4. This release changes the Python dependencies, so rebuild Docker images with `--no-cache`, or reinstall the requirements if you don't use Docker, but no coin cores change this time and there's no need for `--upgradecores`.
+</Callout>
+
+### Docker
+
+If you installed BasicSwap with Docker:
+
+1. From your BasicSwap repository's `docker` folder, stop the running container with `docker-compose stop`.
+2. From that same folder, run `git fetch --tags origin`, then `git checkout v0.19.4`.
+3. Run `docker-compose build --no-cache`.
+4. Launch BasicSwap again with `docker-compose up`.
+
+Depending on your Docker version, the command may be `docker compose` without the dash.
+
+### Non-Docker
+
+If you installed BasicSwap without Docker, use the steps below and replace `$HOME/coinswaps` with your installation directory if it differs:
+
+1. Shut down BasicSwap properly.
+2. Run `export SWAP_DATADIR="$HOME/coinswaps"`.
+3. Run `source "$SWAP_DATADIR/venv/bin/activate"`.
+4. From `$SWAP_DATADIR/basicswap`, run `git fetch --tags origin`, then `git checkout v0.19.4`.
+5. Run `pip3 install --require-hashes -r requirements.txt`.
+6. Run `pip3 install .`.
+7. Launch BasicSwap as usual.
+
+### Production Docker setup
+
+The production setup in `docker/production` now pins its swapclient to the commit that raised the version to 0.19.4.
+
+### Install script
+
+If you installed BasicSwap with [Nahuhh's GitHub installation script](https://github.com/nahuhh/basicswap-bash/), run `bsx-update`.
+
+## Changelog
+
+The v0.19.4 changelog, grouped by area.
+
+### Contract escrow swaps (ETH, USDT0, USDC)
+
+* Add EVM swaps with Monero through a SwapCreator contract, with per-swap escrow addresses from SwapFactory [[`d2e7a29`](https://github.com/basicswap/basicswap/commit/d2e7a297)] [[`9adebe5`](https://github.com/basicswap/basicswap/commit/9adebe50)] / [PR #876](https://github.com/basicswap/basicswap/pull/876)
+* Add USDC on Arc through SwapFactory, and deploy the contracts on Ethereum, Stable and Arc mainnets [[`205e162`](https://github.com/basicswap/basicswap/commit/205e162b)] [[`f6079f1`](https://github.com/basicswap/basicswap/commit/f6079f1b)] [[`0bf13ef`](https://github.com/basicswap/basicswap/commit/0bf13ef1)] / [PR #876](https://github.com/basicswap/basicswap/pull/876)
+* Let any non-EVM coin be the follower in an EVM swap, and find Bitcoin Cash and Decred follower locks through watched scripts [[`2cef7d3`](https://github.com/basicswap/basicswap/commit/2cef7d36)] [[`53e29d0`](https://github.com/basicswap/basicswap/commit/53e29d01)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Handle EVM signing, encoding and JSON-RPC in BasicSwap's own code, with no Ethereum libraries added as dependencies [[`b0c31f8`](https://github.com/basicswap/basicswap/commit/b0c31f86)] [[`51717b1`](https://github.com/basicswap/basicswap/commit/51717b10)] / [PR #876](https://github.com/basicswap/basicswap/pull/876), [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Check the follower coin's balance and lock fee on offers, bids and accepts [[`6a2e161`](https://github.com/basicswap/basicswap/commit/6a2e1616)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Record the follower's lock before publishing it, check for a sent lock before publishing again, error the bid when publishing fails, and keep the lock's output when it's found too late to send [[`8928438`](https://github.com/basicswap/basicswap/commit/89284388)] [[`29d285e`](https://github.com/basicswap/basicswap/commit/29d285e0)] [[`607d354`](https://github.com/basicswap/basicswap/commit/607d3543)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Re-sign a dropped EVM transaction at its own nonce, and sign a late refund without the fee cap in the last margin of its window [[`1b4225a`](https://github.com/basicswap/basicswap/commit/1b4225a7)] [[`c6e1fae`](https://github.com/basicswap/basicswap/commit/c6e1faef)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Still refund at the timeouts when the lock lookup fails, wait out stale reads from a lagging node, and retry a zero secret from a node behind the claim [[`60f010f`](https://github.com/basicswap/basicswap/commit/60f010fa)] [[`5c5b465`](https://github.com/basicswap/basicswap/commit/5c5b4658)] [[`b7d85d3`](https://github.com/basicswap/basicswap/commit/b7d85d37)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Error the bid on a bad key proof at accept, and retry instead of assuming a refund when the revealed secret matches neither commitment [[`59e7d72`](https://github.com/basicswap/basicswap/commit/59e7d727)] [[`2cab71e`](https://github.com/basicswap/basicswap/commit/2cab71e5)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Refuse a destination address on EVM bids, and stricter address and bytes32 parsing [[`c7bad2b`](https://github.com/basicswap/basicswap/commit/c7bad2bc)] [[`150b287`](https://github.com/basicswap/basicswap/commit/150b287c)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Set the ETH minimum to 0.005, and treat TLS and gzip errors from an EVM node as temporary [[`b2433c9`](https://github.com/basicswap/basicswap/commit/b2433c97)] [[`441fa21`](https://github.com/basicswap/basicswap/commit/441fa214)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Turn a disabled ETH, USDT0 or USDC back on with `--addcoin` without trying to start a daemon [[`44c0dcb`](https://github.com/basicswap/basicswap/commit/44c0dcb4)]
+* Add ETH, USDC (Arc) and USDT0 (Stable) to the readme [[`57714cb`](https://github.com/basicswap/basicswap/commit/57714cb1)] / [PR #887](https://github.com/basicswap/basicswap/pull/887)
+
+### Adaptor-signature swaps
+
+* Spend the lock tx B output that was validated, not the first one paying its script [[`67fd532`](https://github.com/basicswap/basicswap/commit/67fd5329)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* List every transaction and skip other output types in Particl Blind and Anon `findTxB` [[`46b2bc3`](https://github.com/basicswap/basicswap/commit/46b2bc3f)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+* Size a reverse bid from its own side when a delayed auto-accept checks it again [[`e5f3787`](https://github.com/basicswap/basicswap/commit/e5f37879)] / [PR #869](https://github.com/basicswap/basicswap/pull/869)
+* Don't trim a bid below the offer minimum to match its rate [[`4e63cd1`](https://github.com/basicswap/basicswap/commit/4e63cd18)] / [PR #874](https://github.com/basicswap/basicswap/pull/874)
+* Use one helper for the coin B scan start height, and name the coin when the restore height is clamped [[`020c1c6`](https://github.com/basicswap/basicswap/commit/020c1c61)] [[`bcbc34f`](https://github.com/basicswap/basicswap/commit/bcbc34f8)] / [PR #871](https://github.com/basicswap/basicswap/pull/871)
+
+### Coins and wallets
+
+* Check that both wallets are ready, Monero and Wownero included, before posting or accepting [[`9c4b75e`](https://github.com/basicswap/basicswap/commit/9c4b75ee)] / [PR #872](https://github.com/basicswap/basicswap/pull/872)
+* Don't reopen the Monero wallet when `get_address` times out, or recreate it when opening fails for a moment [[`d10e3ab`](https://github.com/basicswap/basicswap/commit/d10e3abb)] [[`e09c39b`](https://github.com/basicswap/basicswap/commit/e09c39bd)] / [PR #863](https://github.com/basicswap/basicswap/pull/863)
+* Read the wallet transaction in Decred's `findConfirmedTxnByHash`, not output 0 [[`c32193a`](https://github.com/basicswap/basicswap/commit/c32193ad)] / [PR #882](https://github.com/basicswap/basicswap/pull/882)
+
+### Fees, offers, and the AMM
+
+* Add a per-coin offer fee rate increase setting [[`7d83eab`](https://github.com/basicswap/basicswap/commit/7d83eab8)] / [PR #881](https://github.com/basicswap/basicswap/pull/881)
+* Keep fractional Electrum fee estimates, and fall back to the last estimate or retry later [[`e303c63`](https://github.com/basicswap/basicswap/commit/e303c631)] [[`6063d4e`](https://github.com/basicswap/basicswap/commit/6063d4eb)] / [PR #881](https://github.com/basicswap/basicswap/pull/881)
+* Include each coin's minimum and maximum in `/json/coins` and treat both as inclusive [[`0ab4b0e`](https://github.com/basicswap/basicswap/commit/0ab4b0ea)] [[`9f2ab70`](https://github.com/basicswap/basicswap/commit/9f2ab701)] / [PR #879](https://github.com/basicswap/basicswap/pull/879)
+* Use each coin's minimum in `createoffers` and cap offers at each coin's maximum [[`d692d77`](https://github.com/basicswap/basicswap/commit/d692d77e)] [[`e662aae`](https://github.com/basicswap/basicswap/commit/e662aae5)] / [PR #879](https://github.com/basicswap/basicswap/pull/879)
+* Keep revoked offers in the AMM state so their fills count, and record untracked offers under the template ID [[`cc10e42`](https://github.com/basicswap/basicswap/commit/cc10e42f)] [[`3833cb9`](https://github.com/basicswap/basicswap/commit/3833cb9e)] / [PR #864](https://github.com/basicswap/basicswap/pull/864)
+* Reserve the XMR lock transaction fee in the AMM [[`66fcdb7`](https://github.com/basicswap/basicswap/commit/66fcdb75)] / [PR #889](https://github.com/basicswap/basicswap/pull/889)
+* Replan Smart Buy when an offer in the book is revoked [[`3884dd4`](https://github.com/basicswap/basicswap/commit/3884dd47)] / [PR #866](https://github.com/basicswap/basicswap/pull/866)
+
+### Rates
+
+* Add Hyperliquid mark prices, stop using KuCoin for XMR, and stop using MEXC for XMR and Dash [[`3d63ee8`](https://github.com/basicswap/basicswap/commit/3d63ee88)] [[`b32a7dc`](https://github.com/basicswap/basicswap/commit/b32a7dc4)] / [PR #886](https://github.com/basicswap/basicswap/pull/886), [PR #865](https://github.com/basicswap/basicswap/pull/865)
+
+### SMSG and Tor
+
+* Stop receiving on offer and bid addresses nothing live uses while SMSG is active, turn a reset bid's address back on, reconcile receive flags with particld at startup, and don't re-add a missing key when disabling an address [[`5553b2c`](https://github.com/basicswap/basicswap/commit/5553b2cc)] [[`fec54c4`](https://github.com/basicswap/basicswap/commit/fec54c42)] [[`c217a4b`](https://github.com/basicswap/basicswap/commit/c217a4b2)] [[`addb2b2`](https://github.com/basicswap/basicswap/commit/addb2b2e)] [[`097dec5`](https://github.com/basicswap/basicswap/commit/097dec55)] / [PR #877](https://github.com/basicswap/basicswap/pull/877)
+* Wait for Tor at startup, and add an onion address with client keys [[`e448d82`](https://github.com/basicswap/basicswap/commit/e448d82d)] / [PR #867](https://github.com/basicswap/basicswap/pull/867)
+
+### UI
+
+* Redesign the adaptor-signature bid page [[`544db40`](https://github.com/basicswap/basicswap/commit/544db40c)] / [PR #887](https://github.com/basicswap/basicswap/pull/887)
+* Show confirmations for EVM swap transactions [[`22dd6a3`](https://github.com/basicswap/basicswap/commit/22dd6a37)] / [PR #887](https://github.com/basicswap/basicswap/pull/887)
+* Refresh the unlock form token after a wrong password [[`fa9912b`](https://github.com/basicswap/basicswap/commit/fa9912ba)] / [PR #888](https://github.com/basicswap/basicswap/pull/888)
+
+### Logging, Docker, and dependencies
+
+* Open the log file as UTF-8 [[`e48b1b2`](https://github.com/basicswap/basicswap/commit/e48b1b2a)]
+* Log message errors with a short message ID, and protocol refusals without a traceback [[`abee992`](https://github.com/basicswap/basicswap/commit/abee9923)]
+* Log temporary API errors without a traceback [[`241b05d`](https://github.com/basicswap/basicswap/commit/241b05d8)] / [PR #872](https://github.com/basicswap/basicswap/pull/872)
+* Keep the venv, git data and caches out of the Docker build context [[`64f155d`](https://github.com/basicswap/basicswap/commit/64f155d3)]
+* Pin the production swapclient to the 0.19.4 version commit, and update the Guix package
+* Bump pycryptodome from 4.3.0 to 4.6.0 [[`f8100cd`](https://github.com/basicswap/basicswap/commit/f8100cd4)] [[`6f069a0`](https://github.com/basicswap/basicswap/commit/6f069a0d)] / [PR #870](https://github.com/basicswap/basicswap/pull/870), [PR #878](https://github.com/basicswap/basicswap/pull/878)
+
+You can inspect every change on the [v0.19.2 to v0.19.4 comparison page](https://github.com/basicswap/basicswap/compare/v0.19.2...v0.19.4).
+
+## Stay connected
+
+Keep up with BasicSwap on social media:
+
+- **X:** [@BasicSwapDEX](https://x.com/BasicSwapDEX)
+- **Matrix:** [BasicSwap channel](https://matrix.to/#/#basicswap:matrix.org)
+- **GitHub:** [BasicSwap repositories](https://github.com/basicswap)
+- **Support the project:** [Donation page](https://basicswapdex.com/donations)

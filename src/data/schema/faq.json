@@ -8,7 +8,7 @@
         "name": "What is an atomic swap?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "An atomic swap trades coins across two different blockchains in a single operation, with nobody holding the funds in between. Either both sides complete and each trader receives what was agreed, or the swap expires and every coin returns to its original owner. Cryptography and on-chain timelocks enforce that outcome, rather than a counterparty's good behaviour."
+          "text": "An atomic swap trades coins across two different blockchains in a single operation, with nobody holding the funds in between. Either both sides complete and each user receives what was agreed, or the swap expires and every coin returns to its original owner. Cryptography and on-chain timelocks enforce that outcome, rather than a counterparty's good behaviour."
         }
       },
       {
@@ -72,7 +72,7 @@
         "name": "Does BasicSwap require a native coin or token to use?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. BasicSwap has no native coin, no token, and no monetization layer, so nothing sits between you and a swap. That also makes it a simple base for other apps and services to build on."
+          "text": "No. BasicSwap has no native coin, no token, and no monetization layer, so nothing sits between you and a swap. That also makes it a simple base for other apps and services to build on. You can trade USDT0 and USDC, two stablecoins that companies issue, but BasicSwap has no token of its own."
         }
       },
       {
@@ -80,7 +80,7 @@
         "name": "What coins are available to trade?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "BasicSwap is open-source, so anyone can work on adding a coin. You can see the current list of supported coins here. If you want to add one, follow these integration examples."
+          "text": "BasicSwap is open-source, so anyone can work on adding a coin. The newest additions are Ethereum (ETH), USDT0 on the Stable chain and USDC on the Arc chain, which bring the total to 15 coins. You can see the current list of supported coins here. If you want to add one, follow these integration examples."
         }
       },
       {
@@ -96,7 +96,7 @@
         "name": "What are the fees?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "0%. BasicSwap charges no trading or service fees. Because swaps settle on-chain, you still pay the normal network fee for each coin you move, usually a few cents, sometimes less."
+          "text": "0%. BasicSwap charges no trading or service fees. Because swaps settle on-chain, you still pay the normal network fee for each coin you move, and those fees generally cost a few cents."
         }
       },
       {
@@ -104,7 +104,7 @@
         "name": "How long does it take to set up BasicSwap?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Setup has two parts, building the application and getting the coins you enable ready to use. The build usually takes 10 to 30 minutes, depending on your machine and how closely you follow the steps. There is also a community Linux script here. How long the coins take depends on whether you run them as full nodes or in lightweight mode. Lightweight mode has almost nothing to wait for. The script coins like Bitcoin and Litecoin read chain state from public Electrum servers, and Monero and Wownero use remote nodes, so you can swap without syncing a chain yourself. See the lightweight modes guide for the details. Running full nodes means syncing each chain locally, which takes longer and depends on your connection. Bitcoin has a fast-sync option that loads a pruned chain snapshot and skips most of the history. Monero lets you start swapping before the chain finishes, because it connects to a public node while it catches up."
+          "text": "Setup has two parts, building the application and getting the coins you enable ready to use. The build usually takes 10 to 30 minutes, depending on your machine and how closely you follow the steps. There is also a community Linux script here. How long the coins take depends on whether you run them as full nodes or in lightweight mode. Lightweight mode has almost nothing to wait for. The script coins like Bitcoin and Litecoin read chain state from public Electrum servers, and Monero and Wownero use remote nodes, so you can swap without syncing a chain yourself. Ethereum, USDT0 and USDC have nothing to sync at all. BasicSwap connects them to public nodes by default, and you can set a node of your own instead. See the lightweight modes guide for the details. Running full nodes means syncing each chain locally, which takes longer and depends on your connection. Bitcoin has a fast-sync option that loads a pruned chain snapshot and skips most of the history. Monero lets you start swapping before the chain finishes, because it connects to a public node while it catches up."
         }
       },
       {
@@ -112,7 +112,7 @@
         "name": "How long does it take to complete a swap?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "It depends on the coins involved. BasicSwap uses atomic swaps, so a swap settles on-chain and waits for confirmations on both chains, which ties the time to each chain's block time. The defaults are low. Bitcoin waits one confirmation and Monero waits three, with every other supported coin between one and three. A swap makes several of those waits in sequence as each side locks its coins and then claims them, so a finished swap usually takes tens of minutes rather than seconds."
+          "text": "It depends on the coins involved. BasicSwap uses atomic swaps, so a swap settles on-chain and waits for confirmations on both chains, which ties the time to each chain's block time. The defaults are low, and each coin has its own count. Bitcoin waits one confirmation, Monero waits three and Ethereum waits four, with the other supported coins needing one to three. A swap makes several of those waits in sequence as each side locks its coins and then claims them, so a finished swap usually takes tens of minutes rather than seconds."
         }
       },
       {
@@ -128,7 +128,7 @@
         "name": "What happens if a swap fails?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "If something goes wrong mid-swap, both sides get their coins back, because the swap is atomic. An atomic swap only moves to the next step when its conditions are met. If they are not, it times out and the coins, held in the swap's time-locked addresses, return to their original owners."
+          "text": "If something goes wrong mid-swap, both sides get their coins back, because the swap is atomic. An atomic swap only moves to the next step when its conditions are met. If they are not, it times out and the coins return to their original owners from the swap's time-locked addresses, or from its time-locked contract on the Ethereum, USDT0 or USDC side."
         }
       },
       {
@@ -136,7 +136,7 @@
         "name": "Is there any way for a swap to get “stuck”?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. The atomic design means a swap cannot get stuck. If a condition is never met, or one side stops taking the required steps, the coins return to their owners automatically after a set time. They cannot stay locked in a swap."
+          "text": "No. The atomic design means a swap cannot get stuck. If a condition is never met, or one side stops taking the required steps, the coins return to their owners automatically after a set time. They cannot stay locked in a swap. One exception applies to USDT0 and USDC. The companies that issue them can freeze addresses, a risk every stablecoin holder accepts. BasicSwap checks the freeze list before it locks funds and uses a separate escrow address for every swap on Stable and Arc, but it cannot stop an issuer from freezing an address, and coins at a frozen address stay locked until the issuer lifts the freeze."
         }
       },
       {
@@ -152,7 +152,7 @@
         "name": "Can I run my node on a cloud server or VPS?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Running BasicSwap on a VPS is a practical way to keep it online around the clock, and a cloud instance is worth considering if you plan to run the automated market making script. One caveat. BasicSwap runs the official core wallet of every coin you enable, so a third-party server carries real risk. Encrypt your instance if you go this route."
+          "text": "Yes. Running BasicSwap on a VPS is a practical way to keep it online around the clock, and a cloud instance is worth considering if you plan to run the automated market making script. One caveat. BasicSwap runs the official core wallet of every coin you enable and derives the Ethereum, USDT0 and USDC accounts from your recovery phrase, so a third-party server carries real risk. Encrypt your instance if you go this route."
         }
       },
       {
@@ -168,7 +168,7 @@
         "name": "Are atomic swaps traceable?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "On-chain, a BasicSwap trade looks like an ordinary transaction. Adaptor signatures leave no marker identifying it as a swap and nothing linking the two payments across chains, so the trade does not announce itself to a chain analyst. Orders travel over encrypted peer-to-peer messaging and can be routed through Tor, and with no operator in the middle there are no logs to keep."
+          "text": "On-chain, a BasicSwap trade looks like an ordinary transaction. Adaptor signatures leave no marker identifying it as a swap and nothing linking the two payments across chains, so the trade does not announce itself to a chain analyst. The one exception is the Ethereum, USDT0 or USDC side of a swap, which is a contract call visible on its chain. Orders travel over encrypted peer-to-peer messaging and can be routed through Tor, and with no operator in the middle there are no logs to keep."
         }
       },
       {
@@ -184,7 +184,7 @@
         "name": "What are the core components of the BasicSwap DEX?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Think of BasicSwap as a decentralized version of the SWIFT messaging network. It carries messages between two traders over the SMSG network so they can run a coin swap together, with no central party involved. BasicSwap does not perform the swap. That happens on the blockchains of the coins being traded. Its job is to let the two sides exchange the data an atomic swap needs, and to publish offers without an intermediary. Three components sit underneath, wrapped in a GUI. The atomic swap protocol lets two traders exchange coins directly. Funds wait in time-locked addresses until every condition is met, and if a step fails the swap is voided and the coins go back once the timelock expires. Read more about atomic swaps here, and about Monero atomic swaps here. SecureMessaging is a peer-to-peer mixnet that lets two traders reach each other and pass the data an atomic swap needs, such as transaction hashes and proofs. It works across chains with no central control, and it also carries the order book. Read more about SMSG here. Coin cores hold the funds, because BasicSwap has no wallet of its own. Setup installs the official core for each coin you enable, Bitcoin Core, Litecoin Core and the rest, and those run the swaps. You can point BasicSwap at nodes you already run instead, local or remote."
+          "text": "Think of BasicSwap as a decentralized version of the SWIFT messaging network. It carries messages between two users over the SMSG network so they can run a coin swap together, with no central party involved. BasicSwap does not perform the swap. That happens on the blockchains of the coins being traded. Its job is to let the two sides exchange the data an atomic swap needs, and to publish offers without an intermediary. Three components sit underneath, wrapped in a GUI. The atomic swap protocol lets two users exchange coins directly. Funds wait in time-locked addresses until every condition is met, and on the Ethereum, USDT0 or USDC side they wait in a time-locked contract. If a step fails the swap is voided and the coins go back once the timelock expires. Read more about atomic swaps here, and about Monero atomic swaps here. SecureMessaging is a peer-to-peer mixnet that lets two users reach each other and pass the data an atomic swap needs, such as transaction hashes and proofs. It works across chains with no central control, and it also carries the order book. Read more about SMSG here. Coin cores hold the funds, because BasicSwap has no wallet of its own. Setup installs the official core for each coin you enable, Bitcoin Core, Litecoin Core and the rest, and those run the swaps. You can point BasicSwap at nodes you already run instead, local or remote. Ethereum, USDT0 and USDC have no core to install. BasicSwap derives their accounts from your recovery phrase and connects them to public nodes by default, unless you set a node of your own."
         }
       },
       {
@@ -208,7 +208,7 @@
         "name": "Does BasicSwap connect to a third-party service?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Settling a swap does not. That runs between the two traders and their own coin nodes, with no outside service taking part. Parts of the interface do reach out. Price displays call CoinGecko, the client checks GitHub for new releases, and Particl and Litecoin can query public block explorers. Lightweight mode is the other case, since it reads chain state from public Electrum servers and Monero nodes rather than from a node you run."
+          "text": "Settling a swap does not. That runs between the two users and their own coin nodes, with no outside service taking part. Parts of the interface do reach out. Price displays call CoinGecko, the client checks GitHub for new releases, and Particl and Litecoin can query public block explorers. Lightweight mode is another case, since it reads chain state from public Electrum servers and Monero nodes rather than from a node you run. Ethereum, USDT0 and USDC have no core to run, so BasicSwap derives their accounts from your recovery phrase and connects them to public JSON-RPC nodes by default, with failover between them and over Tor in Tor mode, unless you set a node of your own."
         }
       },
       {

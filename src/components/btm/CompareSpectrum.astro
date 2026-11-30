@@ -16,11 +16,14 @@ interface Props {
 }
 const { tools, rows } = Astro.props;
 
-// Where each tool sits from 0 (nobody) to 100 (a company), in the tools' order.
+// Where each tool sits from 0 (nobody) to 100 (a company), in the tools' order:
+// BasicSwap, eigenwallet, Haveno, THORChain, instant swappers, exchanges.
+// `lift` names the spots whose label moves one row further from the line on
+// phones, where three labels near one end would otherwise overlap.
 const TRACKS = [
-  { label: 'Who holds the coins', from: 'Nobody', to: 'A company', at: [4, 4, 36, 74, 96] },
-  { label: 'Who can stop the trade', from: 'Nobody', to: 'A company, any time', at: [4, 4, 40, 74, 96] },
-  { label: 'What data you give up', from: 'Nothing', to: 'Your identity and history', at: [4, 4, 4, 62, 96] },
+  { label: 'Who holds the coins', from: 'Nobody', to: 'A company', at: [4, 4, 36, 56, 76, 96], lift: [96] },
+  { label: 'Who can stop the trade', from: 'Nobody', to: 'A company, any time', at: [4, 4, 40, 56, 76, 96], lift: [96] },
+  { label: 'What data you give up', from: 'Nothing', to: 'Your identity and history', at: [4, 4, 4, 30, 68, 96], lift: [] },
 ];
 // the tools at each spot, ordered along the line
 const groups = (at: number[]) =>
@@ -44,13 +47,13 @@ const MARK: Record<string, { icon: string; label: string }> = {
 <div class="cmp">
   <div class="lines">
     {
-      TRACKS.map(({ label, from, to, at }) => (
+      TRACKS.map(({ label, from, to, at, lift }) => (
         <div class="q">
           <p class="q-label">{label}</p>
           <div class="axis" role="img" aria-label={`${label}, from ${from} to ${to}: ${groups(at).map(({ names }) => names.map((n) => n.name).join(' and ')).join(', then ')}.`}>
             <span class="line" />
             {groups(at).map(({ x, names }, g) => (
-              <span class:list={['pt', g % 2 ? 'below' : 'above', edge(x)]} style={`--at:${x}`} aria-hidden="true">
+              <span class:list={['pt', g % 2 ? 'below' : 'above', edge(x), { lift: lift.includes(x) }]} style={`--at:${x}`} aria-hidden="true">
                 <span class:list={['dot', { ours: names.some((n) => n.ours) }]} />
                 <span class="tag">
                   {names.map((n, k) => (
@@ -249,6 +252,14 @@ const MARK: Record<string, { icon: string; label: string }> = {
     .above .tag {
       bottom: 1rem;
     }
+
+    .above.lift .tag {
+      bottom: 2.4rem;
+    }
+
+    .below.lift .tag {
+      top: 2.5rem;
+    }
   }
 
   /* ---- the table ---- */
@@ -319,7 +330,7 @@ const MARK: Record<string, { icon: string; label: string }> = {
   }
 
   .rest table {
-    min-width: 60rem;
+    min-width: 68rem;
   }
 
   /* on narrow screens the table scrolls, and the row labels stay put */

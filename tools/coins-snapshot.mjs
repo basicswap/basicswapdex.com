@@ -18,8 +18,8 @@ const COINS = [
   { name: 'Bitcoin Cash', ticker: 'BCH', dir: 'bch', scripts: true },
   { name: 'Dash', ticker: 'DASH', dir: 'dash', scripts: true },
   { name: 'Decred', ticker: 'DCR', dir: 'dcr', scripts: true },
-  { name: 'Dogecoin', ticker: 'DOGE', dir: 'doge', scripts: true },
-  { name: 'Firo', ticker: 'FIRO', dir: 'firo', scripts: true },
+  { name: 'Dogecoin', ticker: 'DOGE', dir: 'doge', scripts: false },
+  { name: 'Firo', ticker: 'FIRO', dir: 'firo', scripts: false },
   { name: 'Namecoin', ticker: 'NMC', dir: 'nmc', scripts: true },
   { name: 'PIVX', ticker: 'PIVX', dir: 'pivx', scripts: true },
 ];

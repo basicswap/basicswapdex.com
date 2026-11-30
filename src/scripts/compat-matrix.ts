@@ -2,8 +2,9 @@
 // finder above it, and the crosshair on the hovered or focused cell.
 //
 // The finder reads the matrix's own data: columns are the coin you send, rows
-// the coin you receive; a cell holds A (adaptor signature), H (secret hash)
-// and/or V (one-time VES), or nothing.
+// the coin you receive; a cell holds A (adaptor signature), H (secret hash),
+// V (one-time VES) or E (contract escrow), or nothing. The EVM coins (evm)
+// swap only by contract escrow and never with each other.
 
 type Data = {
   coins: string[];
@@ -11,6 +12,7 @@ type Data = {
   logos: Record<string, string>;
   cols: string[];
   cells: Record<string, string[]>;
+  evm: string[];
 };
 
 const HOW: Record<string, [string, string]> = {
@@ -30,8 +32,12 @@ const HOW: Record<string, [string, string]> = {
     'Yes, by one-time VES.',
     'A one-time verifiably encrypted signature, which Bitcoin Cash uses with these coins in place of an adaptor signature.',
   ],
+  E: [
+    'Yes, by contract escrow.',
+    'The EVM coin locks in a contract on its own chain, and the other coin locks as it would in an adaptor signature swap.',
+  ],
 };
-const MARK: Record<string, string> = { A: 'mk-a', H: 'mk-h', V: 'mk-v' };
+const MARK: Record<string, string> = { A: 'mk-a', H: 'mk-h', V: 'mk-v', E: 'mk-e' };
 
 function wire(root: HTMLElement) {
   const finder = root.querySelector<HTMLElement>('.finder');
@@ -105,9 +111,12 @@ function wire(root: HTMLElement) {
         verdict.textContent = 'Not directly.';
         // a coin both sides can swap with
         const via = data.coins.find((c) => c !== send && c !== recv && method(send, c) && method(c, recv));
+        const why = data.evm.includes(send) && data.evm.includes(recv)
+          ? 'Contract escrow pairs an EVM coin with a non-EVM coin, so two EVM coins never swap with each other'
+          : "These two can't swap with each other";
         how.textContent = via
-          ? `These two can't swap with each other, but two swaps through ${data.names[via]} work: ${data.names[send]} for ${via}, then ${via} for ${data.names[recv]}.`
-          : "These two can't swap with each other.";
+          ? `${why}, but two swaps through ${data.names[via]} work: ${data.names[send]} for ${via}, then ${via} for ${data.names[recv]}.`
+          : `${why}.`;
       }
     }
     pinned();

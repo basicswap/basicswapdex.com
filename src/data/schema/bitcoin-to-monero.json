@@ -8,7 +8,7 @@
         "name": "What is a Bitcoin to Monero atomic swap?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "A trade of Bitcoin for Monero between two people, settled by the two blockchains themselves. Both payments complete or both refund, so neither trader can end up with both sides, and nobody holds the coins in between. BasicSwap runs it with adaptor signatures, which work with Monero even though Monero has no scripting of its own."
+          "text": "A trade of Bitcoin for Monero between two people, settled by the two blockchains themselves. Both payments complete or both refund, so neither user can end up with both sides, and nobody holds the coins in between. BasicSwap runs it with adaptor signatures, which work with Monero even though Monero has no scripting of its own."
         }
       },
       {
@@ -32,15 +32,15 @@
         "name": "Can I swap Bitcoin to Monero without KYC?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. BasicSwap has no account, no sign-up and no identity check. You trade from your own wallet directly with another trader, and the only record is the two payments, each on its own chain."
+          "text": "Yes. BasicSwap has no account, no sign-up and no identity check. You trade from your own wallet directly with another user, and the only record is the two payments, each on its own chain."
         }
       },
       {
         "@type": "Question",
-        "name": "What happens if the other trader disappears?",
+        "name": "What happens if the other user disappears?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Nobody ends up with both sides, whoever stops. If the seller disappears before claiming, your Bitcoin comes back once the timelock runs out, and taking it back lets them recover their Monero later. If the Bitcoin holder never takes that refund, the seller can claim the Bitcoin after a second timelock, and by default their client then hands over the key half for the Monero. Both traders sign the refunds before either locks a coin."
+          "text": "Nobody ends up with both sides, whoever stops. If the seller disappears before claiming, your Bitcoin comes back once the timelock runs out, and taking it back lets them recover their Monero later. If the Bitcoin holder never takes that refund, the seller can claim the Bitcoin after a second timelock, and by default their client then hands over the key half for the Monero. Both users sign the refunds before either locks a coin."
         }
       },
       {
@@ -88,7 +88,7 @@
         "name": "How is this different from an instant swap service?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "An instant swap service takes your Bitcoin, holds it, and sends you Monero from its own reserves, which is quicker and means the service can freeze the funds, ask for identification, or fail while holding them. An atomic swap has no such middle step. The coins move directly between two traders and the chains enforce that both payments happen or neither does."
+          "text": "An instant swap service takes your Bitcoin, holds it, and sends you Monero from its own reserves, which is quicker and means the service can freeze the funds, ask for identification, or fail while holding them. An atomic swap has no such middle step. The coins move directly between two users and the chains enforce that both payments happen or neither does."
         }
       },
       {
@@ -96,7 +96,7 @@
         "name": "Where can I get Monero now that exchanges are delisting it?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Several large exchanges have dropped Monero, in some regions or entirely. An atomic swap does not depend on any of them. You swap Bitcoin, or another supported coin, for Monero directly with another trader, and there is no listing for anyone to withdraw."
+          "text": "Several large exchanges have dropped Monero, in some regions or entirely. An atomic swap does not depend on any of them. You swap Bitcoin, or another supported coin such as Litecoin, Ethereum or USDT0, for Monero directly with another user, and there is no listing for anyone to withdraw."
         }
       },
       {

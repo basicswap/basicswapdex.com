@@ -11,6 +11,7 @@ import DexComparison from './DexComparison.astro';
 import Feature from './Feature.astro';
 import Features from './Features.astro';
 import Panel from './Panel.astro';
+import ReleaseCode from './ReleaseCode.astro';
 import TabItem from './TabItem.astro';
 import Tabs from './Tabs.astro';
 
@@ -24,6 +25,7 @@ export const docComponents = {
   Features,
   Img,
   Panel,
+  ReleaseCode,
   TabItem,
   Tabs,
   table: Table,

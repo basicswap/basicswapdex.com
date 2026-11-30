@@ -66,16 +66,33 @@ export const SCENES = [
     },
   },
   {
-    // The swap: the bid page as the swap steps from Sent to Completed
+    // The swap: the bid page as the swap steps from Sent to Completed, one
+    // step of its progress tracker at a time. The tracker shares a card with
+    // the state and its description; the activity log grows below it.
     id: 'swap',
-    async run({ page, base, view, snap, ids }) {
+    async run({ page, base, rect, view, snap, ids }) {
+      // The state description under the pill wraps to one or two lines
+      // depending on the step, which would shift the tracker and the cards
+      // below it between steps. Measure the tallest one across the steps and
+      // hold every step's description at that height.
+      const desc = '#bid-live-content > section:first-child p[class*="md:text-right"]';
+      let descH = 0;
+      for (let step = 0; step <= 7; step++) {
+        await page.goto(`/bid/${ids.bid}?step=${step}`, 1500);
+        descH = Math.max(descH, await page.eval(`Math.ceil(document.querySelector(${JSON.stringify(desc)})?.getBoundingClientRect().height || 0)`));
+      }
+      const steady = () => page.eval(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(`${desc} { min-height: ${descH}px }`)}; document.head.append(s); return 1; })()`);
       await page.goto(`/bid/${ids.bid}?step=0`, 3000);
+      await steady();
       await base();
-      const state = await page.rect('#bid-live-content');
+      const progress = '#bid-live-content > section:first-child';
+      await rect('progress', progress);
+      const state = await page.rect(progress);
       await view('top', 0);
       await view('state', Math.max(0, Math.round(state.y - 140)));
-      for (let step = 1; step <= 5; step++) {
+      for (let step = 1; step <= 7; step++) {
         await page.goto(`/bid/${ids.bid}?step=${step}`, 2200);
+        await steady();
         await page.scroll((await page.views()).state);
         await page.away();
         await snap(`s${step}`);

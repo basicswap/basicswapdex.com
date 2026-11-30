@@ -31,7 +31,7 @@ const features = [
   {
     n: '03',
     title: 'Maximum privacy',
-    body: 'Everything runs locally, optionally over Tor, and no one logs your trades. Adaptor signatures leave no fingerprint on-chain, so nothing proves a transaction is a swap or links the two payments across chains to reveal who you traded with.',
+    body: 'Everything runs locally, optionally over Tor, and no one logs your trades. Adaptor signatures leave no fingerprint on-chain, so nothing proves a transaction is a swap or links the two payments across chains to reveal who you traded with. Your node can also get its own onion address, so your other devices reach its web UI, API and WebSocket over Tor with a client key each and no port forwarding. The <a href="/docs/user-guides/tor">Tor guide</a> shows how.',
   },
   {
     n: '04',
@@ -40,8 +40,8 @@ const features = [
   },
   {
     n: '05',
-    title: 'All 12 coins',
-    body: 'Bitcoin, Monero, Litecoin (with MWEB), Particl (with anon variants), Bitcoin Cash, Dash, Decred, Firo, Dogecoin, Namecoin, PIVX, Wownero. The complete protocol coin list, every supported pair. See <a href="/bitcoin-to-monero">how a BTC to XMR swap settles</a>.',
+    title: 'All 15 coins',
+    body: 'Bitcoin, Monero, Ethereum, USDT0 on Stable, USDC on Arc, Litecoin (with MWEB), Particl (with anon variants), Bitcoin Cash, Dash, Decred, Firo, Dogecoin, Namecoin, PIVX, Wownero. The complete protocol coin list, every supported pair. See <a href="/bitcoin-to-monero">how a BTC to XMR swap settles</a>.',
   },
   {
     n: '06',
@@ -68,7 +68,7 @@ const features = [
     title={'A self-hosted DEX\nwith no coordinator.'}>
     <p>The full BasicSwap protocol, <strong>self-hosted</strong> and running end to end on your own machine.</p>
     <p>
-      Post swap offers, run automated market making strategies, and settle straight to your wallets across 12 chains.
+      Post swap offers, run automated market making strategies, and settle straight to your wallets across 15 chains.
       No operator stands in between. Trustless by your node, not by anyone's promise.
     </p>
     <Fragment slot="actions">
@@ -105,7 +105,7 @@ const features = [
 
   <section class="section band-surface" id="coins">
     <div class="container">
-      <SectionHead kicker="12 coins · one protocol" title="Cross-chain, end to end.">
+      <SectionHead kicker="15 coins · three swap types" title="Cross-chain, end to end.">
         <p>
           Not every coin can swap with every other, and the cryptographic method depends on the pair. Here is exactly
           what is possible, and how each swap settles.
@@ -117,14 +117,14 @@ const features = [
 
   <section class="section container" id="install">
     <SectionHead kicker="runs on" title="Wherever you run software.">
-      <p>Every method below builds BasicSwap and its coin cores from source.</p>
+      <p>Every method below builds BasicSwap from source and downloads the coin cores it needs.</p>
       <p>
         <a class="guide" href="/docs/user-guides/install"
           >install guide</a
         >
       </p>
     </SectionHead>
-    <OsTabs />
+    <OsTabs release={release} />
   </section>
 
   <CtaBand kicker="other ways to swap" title="Just want to swap, not run a node?" id="other-ways">

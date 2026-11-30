@@ -40,8 +40,10 @@ The installer asks for the common choices and runs `basicswap-prepare` for you, 
 ```bash
 export SWAP_DATADIR=$HOME/coinswaps
 . $SWAP_DATADIR/venv/bin/activate
-basicswap-prepare --datadir=$SWAP_DATADIR --withcoins=monero
+basicswap-prepare --datadir=$SWAP_DATADIR --addcoin=litecoin
 ```
+
+On Tails the folder is `$HOME/Persistent/coinswaps`.
 
 </TabItem>
 </Tabs>
@@ -51,12 +53,12 @@ basicswap-prepare --datadir=$SWAP_DATADIR --withcoins=monero
 | Option | What it does |
 |---|---|
 | `--withcoins=monero,bitcoin` | The coins to set up on a new install, as a comma-separated list. Particl is always included, and BasicSwap won't run without it. |
-| `--withoutcoins=…` | Leaves coins out of a new install. |
+| `--withoutcoins=…` | Drops a coin named earlier in `--withcoins`, which is rarely needed since a new install starts with Particl alone. |
 | `--addcoin=litecoin` | Adds one coin to an existing install, or turns a disabled one back on, as [Enable or disable coins](/docs/user-guides/enable-disable-coins) describes. |
 | `--disablecoin=litecoin` | Turns one coin off on an existing install, keeping its data. |
-| `--usebtcfastsync` | Starts the Bitcoin blockchain from a recent snapshot, made with BTCPay Server's [FastSync](https://github.com/btcpayserver/btcpayserver-docker/blob/master/contrib/FastSync/README.md), instead of downloading and checking every block since 2009. |
+| `--usebtcfastsync` | Starts the Bitcoin blockchain from a snapshot taken at block 867,690, made with BTCPay Server's [FastSync](https://github.com/btcpayserver/btcpayserver-docker/blob/master/contrib/FastSync/README.md), instead of downloading and checking every block since 2009. |
 
-The coin names are `particl`, `bitcoin`, `litecoin`, `decred`, `namecoin`, `monero`, `wownero`, `pivx`, `dash`, `firo`, `bitcoincash` and `dogecoin`. `--withcoins` only works on a new install, so once `basicswap.json` exists, prepare stops with "basicswap.json exists", and you use `--addcoin` instead, one coin at a time.
+The coin names are `particl`, `bitcoin`, `litecoin`, `decred`, `namecoin`, `monero`, `wownero`, `pivx`, `dash`, `firo`, `bitcoincash` and `dogecoin`, plus `ethereum`, `stable` for USDT0 and `arc` for USDC. `--withcoins` only works on a new install, so once `basicswap.json` exists, prepare stops with "basicswap.json exists", and you use `--addcoin` instead, one coin at a time.
 
 ## Light wallets and remote nodes
 
@@ -64,9 +66,9 @@ The coin names are `particl`, `bitcoin`, `litecoin`, `decred`, `namecoin`, `mone
 |---|---|
 | `--light` | Runs Bitcoin and Litecoin, if enabled, as Electrum light wallets instead of full nodes. |
 | `--btc-mode=electrum`, `--ltc-mode=electrum` | The same for one coin. `rpc` keeps a coin on a full node, so `--light --btc-mode=rpc` puts only Litecoin on Electrum. |
-| `--btc-electrum-server=host:port:ssl` | Uses your own Electrum server for Bitcoin, while `--ltc-electrum-server` does the same for Litecoin. |
+| `--btc-electrum-server=host:port:ssl` | Uses your own Electrum server for Bitcoin when it runs in Electrum mode through `--light` or `--btc-mode=electrum`, and `--ltc-electrum-server` does the same for Litecoin. |
 | `XMR_RPC_HOST`, `XMR_RPC_PORT` | Connects to a Monero node you choose instead of running one. `XMR_RPC_USER` and `XMR_RPC_PWD` add a login if the node needs one. Wownero uses `WOW_RPC_HOST` and `WOW_RPC_PORT`. |
-| `--trustremotenode` | Tells the Monero wallet to trust that node, a choice whose risks [Lightweight modes](/docs/user-guides/lightweight-modes#monero-remote-nodes) explains. |
+| `--trustremotenode=false` | Marks the Monero and Wownero node as untrusted. Without it, a new install trusts the node, a choice whose risks [Lightweight modes](/docs/user-guides/lightweight-modes#monero-remote-nodes) explains. |
 
 [Lightweight modes](/docs/user-guides/lightweight-modes) explains what each mode trades away, and which public servers BasicSwap uses by default.
 
@@ -76,18 +78,20 @@ The coin names are `particl`, `bitcoin`, `litecoin`, `decred`, `namecoin`, `mone
 |---|---|
 | `--xmrrestoreheight=n` | The Monero block height your Monero wallet starts scanning from. Use the current height on a new install and the height you wrote down when restoring. |
 | `--wowrestoreheight=n` | The same for Wownero. |
-| `--particl_mnemonic="word word …"` | Restores every wallet from your recovery phrase instead of creating a new one, following [Back up and restore](/docs/user-guides/backup-and-restore). |
-| `WALLET_ENCRYPTION_PWD` | Your wallet password, needed when you add a coin to an install whose wallets are encrypted. |
+| `--particl_mnemonic="word word …"` | Restores every wallet from your recovery phrase instead of creating a new one, following [Back up and restore](/docs/user-guides/backup-and-restore). Pass `--particl_mnemonic` alone to be prompted for the phrase, which keeps it out of the process list. |
+| `WALLET_ENCRYPTION_PWD` | Your wallet password. A new install encrypts its wallets with it, and an install whose wallets are encrypted needs it to add a coin, while the wallet migration that `--upgradecores` runs asks for it when it isn't set. |
 
 ## Access to the web UI
 
 | Option | What it does |
 |---|---|
-| `--client-auth-password=…` | Asks for a password before showing the web UI or answering the API, as set out in [Web UI authentication](/docs/user-guides/web-ui-authentication). |
+| `--client-auth-password=…` | Asks for a password before showing the web UI or answering the API, as set out in [Web UI authentication](/docs/user-guides/web-ui-authentication). Pass the flag alone to be prompted for the password, which keeps it out of the process list. |
 | `--disable-client-auth` | Removes that password. |
 | `--htmlhost=0.0.0.0` | The network interface the web UI listens on. The default, `127.0.0.1`, only accepts connections from the same machine, while Docker installs use `0.0.0.0` inside the container. Reaching it from another device also needs [allowed hosts](/docs/user-guides/web-ui-authentication#reaching-basicswap-over-a-network) and, ideally, a password. |
 | `--wshost=…` | The interface for the websocket that pushes live updates to the UI. It follows `--htmlhost` unless you set it, and `none` turns it off. |
 | `UI_HTML_PORT` | The web UI's port, `12700` unless you set another. |
+
+`--htmlhost`, `--wshost` and `UI_HTML_PORT` only apply when prepare creates a new install, and on an existing one you change `htmlhost`, `wshost` and `htmlport` in `basicswap.json` with BasicSwap stopped.
 
 ## Tor and message networks
 
@@ -95,8 +99,8 @@ The coin names are `particl`, `bitcoin`, `litecoin`, `decred`, `namecoin`, `mone
 |---|---|
 | `--enabletor`, `--disabletor` | Routes BasicSwap and its coin daemons through Tor, or stops doing so, as the [Tor](/docs/user-guides/tor) guide describes. |
 | `--addnetwork=simplex` | Adds `smsg`, `simplex` or `nostr` as a network for offers and swap messages, covered in [Message networks](/docs/user-guides/message-networks). |
-| `--disablenetwork=…` | Removes a network, though prepare won't remove the last one left. |
+| `--disablenetwork=…` | Turns a network off and keeps its settings, though prepare won't turn off the last one still on. |
 
 ## Upgrading the coin daemons
 
-`--upgradecores` downloads the coin daemon versions that your BasicSwap version expects, for every coin in your install. The [update guide](/docs/user-guides/update) says when you need it.
+`--upgradecores` downloads the coin daemon versions your BasicSwap version expects for the coins that aren't on them yet, although a Bitcoin install with a legacy wallet from before Bitcoin Core 30 stays on 29.x unless you add `--uselatest=bitcoin`. The [update guide](/docs/user-guides/update) says when you need it.

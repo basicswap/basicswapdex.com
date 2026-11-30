@@ -45,9 +45,19 @@ const timeline = [
     body: 'Bidirectional adaptor-signature swaps were not thought feasible. By combining the OtVES protocol with SMSG message coordination, BasicSwap made them real: two-way atomic swaps for Monero and other OtVES pairs, XMR &#8596; BTC, LTC, and more. The <a href="/bitcoin-to-monero">Bitcoin to Monero pair</a> is walked through step by step.',
   },
   {
+    year: '2024',
+    title: 'Bitcoin Cash',
+    body: 'Bitcoin Cash joins in v0.14.2. It has no segwit to build on, so its swaps lock BCH in a covenant script instead, which brings atomic swaps between Bitcoin Cash and Monero.',
+  },
+  {
     year: '2026',
     title: 'BasicSwap Desktop + Mobile',
     body: 'Two surfaces of the same protocol: Desktop for makers and LPs running full nodes, Mobile for casual takers on phones and browsers. Same atomic guarantees underneath.',
+  },
+  {
+    year: '2026',
+    title: 'Contract escrow',
+    body: 'BasicSwap v0.19.4 ships on 30 November with a third swap type. Ethereum, USDT0 on Stable and USDC on Arc lock their side in a smart contract on their own chain, while the other coin locks as it would in an adaptor-signature swap, so each of them pairs with any non-EVM coin in either direction.',
   },
 ];
 

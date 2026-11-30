@@ -11,7 +11,8 @@
 //
 // A pair of two majors is priced by the earlier coin in BASE_ORDER (1 BTC in
 // XMR); a pair with one major prices the other coin in it (1 PART in XMR), so
-// the difference from market lands on the coin that's thinly traded.
+// the difference from market lands on the coin that's thinly traded. A
+// stablecoin is always the quote (1 XMR in USDT0), as a dollar would be.
 //
 // Each pill reads "1 BTC = $80,325.12 (145.5 XMR) 1.67% below market": the base coin's
 // price on BasicSwap (the median rate times the quote coin's market price),
@@ -26,16 +27,24 @@ const MAX_DIFF = 10; // percent from market price
 const REFRESH_MS = 10 * 60 * 1000;
 // Which coin of a pair is the base: the earlier in this list, so rates read as
 // "1 BTC = 144.5 XMR" rather than fractions where possible.
-const BASE_ORDER = ['BTC', 'BCH', 'XMR', 'DASH', 'LTC', 'DCR', 'FIRO', 'PART', 'PIVX', 'DOGE', 'WOW'];
+// XMR sits before ETH so the pair reads XMR/ETH, like XMR/USDT0 and XMR/USDC.
+const BASE_ORDER = ['BTC', 'BCH', 'XMR', 'ETH', 'DASH', 'LTC', 'DCR', 'FIRO', 'PART', 'PIVX', 'DOGE', 'WOW', 'USDT0', 'USDC'];
 // Coins with deep markets of their own; any other coin is priced in these.
-const MAJORS = new Set(['BTC', 'XMR', 'LTC', 'BCH']);
+const MAJORS = new Set(['BTC', 'XMR', 'LTC', 'BCH', 'ETH']);
+// Dollar stablecoins, the quote of any pair they're in.
+const STABLES = new Set(['USDT0', 'USDC']);
 // Particl's private (blind) balance trades as its own coin; show it as PART.
-const ALIAS: Record<string, string> = { PART_BLIND: 'PART', PART_ANON: 'PART' };
-// Market prices in USD, by the dashboard's CoinGecko ids.
+// The order book names the stablecoins by their chain; show the token.
+const ALIAS: Record<string, string> = {
+  PART_BLIND: 'PART', PART_ANON: 'PART', USDT0_STABLE: 'USDT0', USDC_ARC: 'USDC',
+};
+// Market prices in USD, by the dashboard's CoinGecko ids (USDT0 by its own id
+// rather than the dashboard's tether).
 const PRICES_URL = 'https://coins.llama.fi/prices/current/';
 const GECKO: Record<string, string> = {
   BTC: 'bitcoin', XMR: 'monero', LTC: 'litecoin', PART: 'particl', BCH: 'bitcoin-cash', FIRO: 'zcoin',
   DASH: 'dash', PIVX: 'pivx', WOW: 'wownero', DOGE: 'dogecoin', DCR: 'decred',
+  ETH: 'ethereum', USDT0: 'usdt0', USDC: 'usd-coin',
 };
 
 type Offer = {
@@ -49,14 +58,17 @@ type Offer = {
 };
 type Row = { base: string; quote: string; makers: number; offers: number; median: number };
 
-const SYMBOL = /^[A-Z]{2,6}$/;
+const SYMBOL = /^[A-Z][A-Z0-9]{1,6}$/; // USDT0 ends in a digit
 const rank = (c: string) => {
   const i = BASE_ORDER.indexOf(c);
   return i < 0 ? BASE_ORDER.length : i;
 };
 
-/** [base, quote] for a pair: a lone major is the quote, else BASE_ORDER. */
+/** [base, quote] for a pair: a lone stablecoin, else a lone major, is the quote, else BASE_ORDER. */
 function orient(a: string, b: string): [string, string] {
+  const sa = STABLES.has(a);
+  const sb = STABLES.has(b);
+  if (sa !== sb) return sa ? [b, a] : [a, b];
   const ma = MAJORS.has(a);
   const mb = MAJORS.has(b);
   if (ma !== mb) return ma ? [b, a] : [a, b];

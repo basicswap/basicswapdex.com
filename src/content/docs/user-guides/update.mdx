@@ -14,9 +14,11 @@ An update usually has two parts. The first updates BasicSwap itself, and the sec
 3. **Stop BasicSwap cleanly.** Press `Ctrl + C` once in its terminal and wait until it has shut down every coin daemon and returned to the prompt, or run `docker-compose stop` in the `basicswap/docker` folder. Closing the terminal or killing the process can leave a coin's database needing a [reindex](/docs/user-guides/troubleshooting#a-coin-daemon-wont-start-or-its-chain-is-corrupt).
 4. **Back up the data folder**, `~/coinswaps` or `/var/data/coinswaps` with Docker, by copying it while BasicSwap is stopped. A new release may upgrade the database on its first start, and older versions aren't written for the upgraded database, so the copy is your way back to the version you had, as [Back up and restore](/docs/user-guides/backup-and-restore) describes.
 
+These steps move your install to the latest release. If it already runs newer code than that, because it follows the `master` branch, update it with `git checkout master && git pull` in place of the release lines instead, since an older release isn't written for a database a newer version has already upgraded.
+
 <Callout type="warning" title="Reaching the UI over a network">
 
-If you're updating from a version before 0.17.3 and open the web UI by a LAN address, hostname or reverse proxy, add the `allowed_hosts` setting by hand after updating, or the UI answers `403 Host not allowed`. Updating doesn't add it to an existing `basicswap.json`. Installs used only from the same machine, including the default Docker setup, are unaffected, and [Reaching BasicSwap over a network](/docs/user-guides/web-ui-authentication#reaching-basicswap-over-a-network) shows how to set it.
+If you're updating from a version before 0.17.3 and open the web UI by a hostname, a reverse proxy, or an address other than the one BasicSwap listens on, add the `allowed_hosts` setting by hand after updating, or the UI answers `403 Host not allowed`. Updating doesn't add it to an existing `basicswap.json`. Installs used only from the same machine, including the default Docker setup, are unaffected, and [Reaching BasicSwap over a network](/docs/user-guides/web-ui-authentication#reaching-basicswap-over-a-network) shows how to set it.
 
 </Callout>
 
@@ -36,13 +38,12 @@ It updates the basicswap-bash scripts, BasicSwap and its Python dependencies, th
 </TabItem>
 <TabItem value="docker" label="Docker">
 
-1. In the `basicswap/docker` folder, stop BasicSwap if it's still running, make sure the repository points at the official one, and download the update:
+1. In the `basicswap/docker` folder, stop BasicSwap if it's still running, make sure the repository points at the official one, and switch to the latest release:
 
-   ```bash
-   docker-compose stop
-   git remote set-url origin https://github.com/basicswap/basicswap
-   git pull
-   ```
+   <ReleaseCode code={`docker-compose stop
+git remote set-url origin https://github.com/basicswap/basicswap
+git fetch --tags origin
+git checkout RELEASE_TAG`} />
 
 2. Rebuild the image, with `--no-cache` so that any changed dependencies are installed as well:
 
@@ -73,13 +74,12 @@ It updates the basicswap-bash scripts, BasicSwap and its Python dependencies, th
    cd $SWAP_DATADIR/basicswap
    ```
 
-2. Clear the old build, make sure the repository points at the official one, and download the update:
+2. Clear the old build, make sure the repository points at the official one, and switch to the latest release:
 
-   ```bash
-   rm -rf build
-   git remote set-url origin https://github.com/basicswap/basicswap
-   git pull
-   ```
+   <ReleaseCode code={`rm -rf build
+git remote set-url origin https://github.com/basicswap/basicswap
+git fetch --tags origin
+git checkout RELEASE_TAG`} />
 
 3. Install the new version into the virtual environment:
 
@@ -102,6 +102,10 @@ It updates the basicswap-bash scripts, BasicSwap and its Python dependencies, th
 
 </TabItem>
 </Tabs>
+
+## Bitcoin installs from before Bitcoin Core 30
+
+Bitcoin Core 30 and later can't load the legacy wallet of a Bitcoin full node set up before it, so `--upgradecores` keeps such an install on Bitcoin Core 29.4. To move it to the latest Bitcoin Core and migrate its wallet with Docker or a source install, add `--uselatest=bitcoin` to the `--upgradecores` command above. That run upgrades only Bitcoin and Particl, so run the plain `--upgradecores` command as well if other coins need new cores. On basicswap-bash, where `bsx-update` has already upgraded the other cores, stop BasicSwap, run `. ~/coinswaps/venv/bin/activate` and then `basicswap-prepare --datadir=$HOME/coinswaps --upgradecores --uselatest=bitcoin`. Bitcoin Core first writes a backup of the legacy wallet, named `<wallet name>_<time>.legacy.bak`.
 
 ## After updating
 

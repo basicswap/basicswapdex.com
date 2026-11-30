@@ -3,7 +3,7 @@
 // (src/lib/coins.ts), so versions follow each release without edits here.
 import Table from '../../blog/mdx/Table.astro';
 import { REPO } from '../../../lib/release';
-import { getCoinTable } from '../../../lib/coins';
+import { CONTRACT_COINS, getCoinTable } from '../../../lib/coins';
 
 const { ref, coins } = await getCoinTable();
 const source = (dir: string) => `https://github.com/${REPO}/blob/${ref}/basicswap/interface/${dir}/core.py`;
@@ -14,7 +14,7 @@ const source = (dir: string) => `https://github.com/${REPO}/blob/${ref}/basicswa
     <tr>
       <th>Coin</th>
       <th>Core version</th>
-      <th>Scripts</th>
+      <th>Uses scripts</th>
       <th>Segwit</th>
       <th>Without a full node</th>
     </tr>
@@ -32,6 +32,19 @@ const source = (dir: string) => `https://github.com/${REPO}/blob/${ref}/basicswa
           <td>{c.scripts ? 'Yes' : 'No'}</td>
           <td>{c.scripts ? (c.segwit ? 'Yes' : 'No') : '—'}</td>
           <td>{c.light ?? '—'}</td>
+        </tr>
+      ))
+    }
+    {
+      CONTRACT_COINS.map((c) => (
+        <tr>
+          <td>
+            {c.name} ({c.ticker})
+          </td>
+          <td>No core</td>
+          <td>Contract escrow</td>
+          <td>—</td>
+          <td>Public RPC node</td>
         </tr>
       ))
     }

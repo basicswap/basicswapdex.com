@@ -1,7 +1,7 @@
 ---
 title: "Back up and restore"
 seoTitle: "Back Up and Restore a BasicSwap Wallet"
-description: "Keep the recovery phrase BasicSwap shows at setup, check your backup words, and restore each enabled coin's wallet, with restore heights for Monero and Wownero."
+description: "Keep the recovery phrase BasicSwap shows at setup, check your backup words, and restore each enabled coin's wallet, with a restore height for Monero."
 published: 2026-10-15
 ---
 BasicSwap's wallets for every coin come from one recovery phrase of 24 words, which `basicswap-prepare` prints once when it creates them. With that phrase and your Monero restore height, you can rebuild the wallets on any computer. This page covers what to keep, how to check your copy, and how to restore from it.
@@ -9,7 +9,7 @@ BasicSwap's wallets for every coin come from one recovery phrase of 24 words, wh
 ## What to keep
 
 - **The recovery phrase.** BasicSwap doesn't store it anywhere, so the copy you wrote down at setup is the only one. Keep it offline, for example on paper or encrypted on a device that never goes online, and never type it into a website.
-- **The Monero restore height**, the block height printed at setup, which is the output of `echo $CURRENT_XMR_HEIGHT` in the install guide or the height the basicswap-bash installer shows. A Monero wallet restored from this height skips every block before it, so the scan finishes far sooner than one that starts at Monero's early years. Do the same for Wownero if you enabled it.
+- **The Monero restore height**, the block height printed at setup, which is the output of `echo $CURRENT_XMR_HEIGHT` in the install guide or the height the basicswap-bash installer shows. A Monero wallet restored from this height skips every block before it, so the scan finishes far sooner than one that starts from BasicSwap's default height, block 2245107 from late 2020. Wownero has no height of its own to keep, as its wallet starts from a fixed block, 600000 with basicswap-bash and 450000 with `basicswap-prepare`, unless you gave your own `--wowrestoreheight` at setup, in which case keep that number as well.
 - **A copy of the data folder**, if you want your history too. The phrase restores funds but not BasicSwap's database, the `db.sqlite` file in the data folder, which holds your offers, bids, swap history and the state of swaps in progress. Copy the whole folder, `~/coinswaps` or `/var/data/coinswaps` with Docker, while BasicSwap is stopped.
 
 <Callout type="caution" title="Finish swaps before you move">
@@ -43,31 +43,31 @@ A restore is a new install that uses your phrase instead of creating one. Instal
 <Tabs groupId="install-method">
 <TabItem value="bash" label="basicswap-bash" default>
 
-Run the installer and choose **Restore from Particl Seed**. It asks for the 24 words and then offers to take a Monero restore height, where you enter the one you saved.
+Run the installer and choose **Restore from Particl Seed**. It asks for the 24 words and then whether to enter a Monero restore height. Answer yes and enter the one you saved. If you decline, the installer uses the current block height instead, and the restored Monero wallet won't show any funds it received before then.
 
 </TabItem>
 <TabItem value="docker" label="Docker">
 
-Follow the [Docker install](/docs/user-guides/install#install-with-docker) up to the configure step, then run this instead, with your own words and height:
+Follow the [Docker install](/docs/user-guides/install#install-with-docker) up to the configure step, then run this instead, with your own height in place of `YOUR_HEIGHT`, and enter your 24 words when prepare asks for them:
 
 ```bash
-docker-compose run --rm swapclient basicswap-prepare --datadir=/coindata --htmlhost="0.0.0.0" --wshost="0.0.0.0" --withcoins=monero --xmrrestoreheight=YOUR_HEIGHT --particl_mnemonic="word1 word2 … word24"
+docker-compose run --rm swapclient basicswap-prepare --datadir=/coindata --htmlhost="0.0.0.0" --wshost="0.0.0.0" --withcoins=monero --xmrrestoreheight=YOUR_HEIGHT --particl_mnemonic
 ```
 
 </TabItem>
 <TabItem value="source" label="From source">
 
-Follow the [source install](/docs/user-guides/install#install-from-source) up to the configure step, then run this instead, with your own words and height:
+Follow the [source install](/docs/user-guides/install#install-from-source) up to the configure step, then run this instead, with your own height in place of `YOUR_HEIGHT`, and enter your 24 words when prepare asks for them:
 
 ```bash
 export SWAP_DATADIR=$HOME/coinswaps
 . $SWAP_DATADIR/venv/bin/activate
-basicswap-prepare --datadir=$SWAP_DATADIR --withcoins=monero --xmrrestoreheight=YOUR_HEIGHT --particl_mnemonic="word1 word2 … word24"
+basicswap-prepare --datadir=$SWAP_DATADIR --withcoins=monero --xmrrestoreheight=YOUR_HEIGHT --particl_mnemonic
 ```
 
 </TabItem>
 </Tabs>
 
-Enable the same coins as before, in `--withcoins`, or add them afterwards with `--addcoin`, and each coin's wallet comes back from the same phrase. If you created your Dash wallet with a Dash version before 21, add `--dashv20compatible` when you add Dash, so it derives the same keys as before. Your shell saves any command with your phrase in it to its history, so on a computer that others use, clear the history afterwards with `history -c` in Bash.
+Enable the same coins as before, in `--withcoins`, or add them afterwards with `--addcoin`, or with `bsx-addcoin` on basicswap-bash, and each coin's wallet comes back from the same phrase. If you created your Dash wallet with a Dash version before 21, add `--dashv20compatible` when you add Dash, so it derives the same keys as before. `bsx-addcoin` can't pass that flag, so on basicswap-bash add Dash with the From source commands and `basicswap-prepare --datadir=$SWAP_DATADIR --addcoin=dash --dashv20compatible` instead. Passing `--particl_mnemonic` with no value makes prepare ask for the words, so they don't end up in your shell history or the process list.
 
-Once BasicSwap starts and the coins finish syncing, the Wallets page shows your balances. As on any new install, PIVX, Dash, Firo and Bitcoin Cash wallets need a one-time reseed once their chains have synced, as described in [Manage enabled coins](/docs/user-guides/manage-enabled-coins#manage-wallets).
+Once BasicSwap starts and the coins finish syncing, the Wallets page shows your balances. As on any new install, PIVX and Bitcoin Cash wallets need a one-time reseed once their chains have synced, as described in [Manage enabled coins](/docs/user-guides/manage-enabled-coins#manage-wallets).

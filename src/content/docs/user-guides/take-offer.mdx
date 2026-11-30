@@ -13,14 +13,14 @@ Taking an offer means sending a bid on someone else's offer from the order book.
 
 Open the **Order Book** from the menu. Under the price chart and the price of each coin, the table lists every open offer with what the offerer sends and wants, the most you can take, the rate, and how the rate compares with the market. Hover over an offer's rate or offerer for details, such as how many swaps that offerer has completed.
 
-The filters above the table narrow it down. **Filter Bids** and **Filter Offers** choose the coins, **Auto Accept Type** limits the list to offers that accept bids automatically, and **Clear Filters** puts everything back. The chart and market prices come from outside [price sources](/docs/user-guides/price-data) and serve only as a guide, while the trades themselves happen at the rates in the offers.
+The filters above the table narrow it down. **Filter Bids** and **Filter Offers** choose the coins, **Auto Accept Type** shows only offers that are accepted manually, automatically, or automatically for known identities, and **Clear Filters** puts everything back. The chart and market prices come from outside [price sources](/docs/user-guides/price-data) and serve only as a guide, while the trades themselves happen at the rates in the offers.
 
 ## Send a bid
 
 <Img src="./images/docs-send-bid.webp" alt="The New Bid form on an offer page: send-from address, the amount to send in Bitcoin with a max button, the amount to receive in Monero, the fixed rate, minutes valid set to 10, and the Send Bid button" />
 
-1. Click **Swap** on the offer to open its page, which shows the offer's details followed by the **New Bid** form.
-2. Enter how much you'll send under **Sending** or how much you want under **Receiving**, and the other follows the rate, while **max** fills in the most the offer allows. If the offer accepts a different rate, you can change **Rate** too, and if not, the form says "Rate is not negotiable".
+1. Click **Swap** on the offer to open its page, then click **New Bid** below the offer's details to open the bid form.
+2. Enter how much you'll send under **Sending** or how much you want under **Receiving**, and the other follows the rate, while **max** fills in the most the offer allows, or your balance if that's lower. If the offer accepts a different rate, you can change **Rate** too, and if not, the form says "Rate is not negotiable".
 3. **Minutes valid** is how long your bid stays open for the offerer to accept, 10 minutes by default.
 4. Click **Send Bid**, check the amounts in the **Confirm Bid** dialog, and click **Confirm**.
 
@@ -28,10 +28,10 @@ The bid goes to the offerer over BasicSwap's [message networks](/docs/user-guide
 
 ## Follow the swap
 
-<Img src="./images/docs-bid-progress.webp" alt="A bid's page during a swap of 0.1 Bitcoin for 14.86 Monero: the bid state is Scriptless coin locked, the swap progress bar is at 55%, and earlier states are listed below" />
+<Img src="./images/docs-bid-progress.webp" alt="A bid's page during a swap of 2.5 Monero for 1,000 USDT0: the badge reads Script coin lock released, six of the eight steps are done with their times, and the Safety deadlines card lists when the USDT0 lock can be refunded or claimed" />
 
-Open **Bids** to see the bids you've sent and received, and click one to open its page. **Bid State** names the current step and **Swap Progress** shows how far along it is. Further down, the page lists the earlier states with their times, and **Show More Info** adds the transactions and events.
+Open **Bids** to see the bids you've sent and received, and click one to open its page. The badge at the top names the bid's current state, and the steps beneath it show how far the swap has got. **Activity** lists each state and event with its time, **Safety deadlines** shows when locked coins can be refunded or claimed, and **Show details** adds the transactions.
 
 Once the offerer accepts your bid, the swap needs nothing more from you. Each side locks its coins, BasicSwap waits for the confirmations each chain needs, and then each side claims the other's coins. When the state reaches **Completed**, the coins are in your wallet. How long that takes depends on how many confirmations each chain needs and how fast its blocks come.
 
-Keep BasicSwap running until the swap completes. If it can't complete, for example when the other trader goes offline, BasicSwap refunds your locked coins once the offer's contract lock time has passed, which also needs BasicSwap to be running. A bid that nobody accepts expires when its minutes run out, and nothing is locked.
+Keep BasicSwap running until the swap completes. If it can't complete, for example when the other user goes offline, BasicSwap takes the swap's refund path once the offer's contract lock time has passed, which also needs BasicSwap to be running, and **Safety deadlines** on the bid page shows when that can happen. A bid that nobody accepts expires when its minutes run out, and nothing is locked.

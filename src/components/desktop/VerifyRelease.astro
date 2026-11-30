@@ -27,6 +27,11 @@ git verify-tag ${tag}`;
       code you build is the code that was released. <code>git verify-tag</code> should report a good signature from
       this key.
     </p>
+    {
+      release && (
+        <p>The install steps below check out this same release, {tag}, so the code you build is the code you verified.</p>
+      )
+    }
     <dl class="facts">
       <div>
         <dt>Signing key</dt>
@@ -51,7 +56,7 @@ git verify-tag ${tag}`;
       }
     </dl>
   </div>
-  <CodeBlock label="verify" code={commands} />
+  {release && <CodeBlock label="verify" code={commands} />}
 </section>
 
 <style>

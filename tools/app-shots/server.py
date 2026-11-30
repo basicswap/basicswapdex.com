@@ -27,20 +27,18 @@ SRC = os.path.abspath(sys.argv[1])
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 12799
 TEMPLATES = os.path.join(SRC, "basicswap", "templates")
 STATIC = os.path.join(SRC, "basicswap", "static")
-VERSION = "0.19.0"
+VERSION = "0.19.4"
 
 
-def formatts(ts, with_ago=True, is_expired=False):
-    try:
-        diff = int(time.time()) - int(ts)
-    except (TypeError, ValueError):
-        return ""
-    d = abs(diff)
-    h, m = d // 3600, (d % 3600) // 60
-    s = f"{h} hrs {m} mins" if h else f"{m} mins"
-    if diff < 0:  # in the future
-        return f"in {s}"
-    return f"{s} ago" if with_ago and not is_expired else s
+def formatts(value, with_seconds=False, with_timezone=False):
+    """BasicSwap's formatts filter (util.format_timestamp)."""
+    fmt = "%Y-%m-%d %H:%M" + (":%S" if with_seconds else "") + (" %z" if with_timezone else "")
+    return time.strftime(fmt, time.localtime(value))
+
+
+# A page whose example data happens at another moment (the bid page, as the
+# swap moves along) gets its clock set to that moment before its scripts run.
+CLOCK = "<script>(()=>{const T=%d*1000,R=Date,o=R.now();class D extends R{constructor(...a){super(...(a.length?a:[T+(R.now()-o)]))}static now(){return T+(R.now()-o)}}window.Date=D})();</script>"
 
 
 env = Environment(
@@ -55,8 +53,8 @@ BASE = {
     "h2": "BasicSwap",
     "form_id": "demo",
     "version": VERSION,
-    "gui_version": "3.3.0",
-    "amm_version": "1.0.0",
+    "gui_version": "4.2.0",
+    "amm_version": "0.5.3",
     "static_v": VERSION,
     "ws_port": "11700",
     "current_status": "running",
@@ -68,6 +66,10 @@ BASE = {
     "shutdown_token": "demo",
     "notifications": [],
     "summary": mock.SUMMARY,
+    "client_auth_enabled": False,
+    "session_timeout_minutes": 15,
+    "update_available": False,
+    "latest_version": None,
 }
 
 
@@ -88,7 +90,10 @@ class Handler(BaseHTTPRequestHandler):
         args = {**BASE, **ctx, "current_page": name}
         for k in ("messages", "err_messages"):
             args[k] = list(enumerate(args.get(k, [])))
+        clock = args.pop("mock_clock", None)
         html = env.get_template(tpl).render(**args)
+        if clock is not None:
+            html = html.replace("<head>", "<head>" + CLOCK % clock, 1)
         self.send(html.encode(), "text/html; charset=utf-8")
 
     def route(self, method):
