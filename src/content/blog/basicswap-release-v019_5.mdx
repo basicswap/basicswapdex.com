@@ -1,0 +1,86 @@
+---
+title: "BasicSwap v0.19.5: A Fix for a Remote Crash in Monero Swaps"
+seoTitle: "BasicSwap v0.19.5: Remote Crash Fix for Monero Swaps"
+date: 2026-12-04
+author: "BasicSwap Team"
+tags: ["News", "Release", "Security"]
+description: "BasicSwap v0.19.5 fixes a bug that let another user shut down your BasicSwap node during a Monero or Wownero swap by sending it a malformed key proof. Please update if you swap XMR or WOW."
+seoDescription: "BasicSwap v0.19.5 fixes a remote crash in Monero and Wownero swaps, where a malformed key proof from another user could shut down your node."
+thumbnail: ./images/Medium_BSX_19_5.jpg
+banner: ./images/Blog_BSX_19_5.jpg
+---
+BasicSwap v0.19.5 is a small security release that comes four days after v0.19.4. **It fixes a bug that let another user crash your BasicSwap node during a Monero or Wownero swap.** If you swap XMR or WOW, including the ETH, USDT0 and USDC pairs added in v0.19.4, please update as soon as you can.
+
+## What was wrong
+
+Before any coins move in a Monero or Wownero swap, the two nodes exchange a key proof, and each one checks the proof it receives. A proof crafted to push that check into a value the cryptography library couldn't handle made the library stop the whole BasicSwap process instead of rejecting the proof. Anyone could trigger it by bidding on your XMR or WOW offer, or by accepting your bid on theirs.
+
+The crash also repeated itself. BasicSwap keeps the proof in its database and checks it again shortly after starting, so a single bad bid could bring the node down after every restart. The crash didn't expose keys or move coins, but a node stuck in that loop can't lock, claim or refund, and could miss a deadline on a swap already running.
+
+## What v0.19.5 changes
+
+The library now rejects these proofs as invalid, and BasicSwap marks the bid as errored and keeps running. The fix is in `basicswap_v0.5` of [BasicSwap's secp256k1 fork](https://github.com/basicswap/secp256k1) ([commit `e3b4836`](https://github.com/basicswap/secp256k1/commit/e3b48368)), which BasicSwap gets through `basicswap_v0.6` of [its coincurve fork](https://github.com/basicswap/coincurve) ([commit `66c5e83`](https://github.com/basicswap/basicswap/commit/66c5e83b)). BasicSwap also now refuses Monero and Wownero keys from a peer that aren't exactly 32 bytes long ([commit `8799ba8`](https://github.com/basicswap/basicswap/commit/8799ba86)). The swap protocols and the database are unchanged, so swaps in progress carry on after the update, and updating protects your node whatever version the other side runs.
+
+## Install the latest BasicSwap update
+
+To install, [update BasicSwap through the usual process](/docs/user-guides/update) and relaunch. This release changes BasicSwap's Python dependencies but no coin cores, so Docker images need a rebuild with `--no-cache`, and source installs need their requirements installed again.
+
+### Docker
+
+If you installed BasicSwap with Docker:
+
+1. From your BasicSwap repository's `docker` folder, stop the running container with `docker-compose stop`.
+2. From that same folder, run `git fetch --tags origin`, then `git checkout v0.19.5`.
+3. Run `docker-compose build --no-cache`.
+4. Launch BasicSwap again with `docker-compose up`.
+
+Depending on your Docker version, the command may be `docker compose` without the dash.
+
+### Non-Docker
+
+If you installed BasicSwap without Docker, use the steps below and replace `$HOME/coinswaps` with your installation directory if it differs:
+
+1. Shut down BasicSwap properly.
+2. Run `export SWAP_DATADIR="$HOME/coinswaps"`.
+3. Run `source "$SWAP_DATADIR/venv/bin/activate"`.
+4. From `$SWAP_DATADIR/basicswap`, run `git fetch --tags origin`, then `git checkout v0.19.5`.
+5. Run `pip3 install --require-hashes -r requirements.txt`.
+6. Run `pip3 install .`.
+7. Launch BasicSwap as usual.
+
+The fixed coincurve comes in with step 5, and skipping it leaves your node on the old library even after the checkout.
+
+### Production Docker setup
+
+The production setup in `docker/production` now pins its swapclient to the commit that raised the version to 0.19.5.
+
+### Install script
+
+If you installed BasicSwap with [Nahuhh's GitHub installation script](https://github.com/nahuhh/basicswap-bash/), run `bsx-update`.
+
+## Changelog
+
+The v0.19.5 changelog, grouped by area.
+
+### Security
+
+* Reject a key proof whose calculation lands on the point at infinity instead of crashing, in secp256k1 `basicswap_v0.5` [[`e3b4836`](https://github.com/basicswap/secp256k1/commit/e3b48368)]
+* Tidy up how the key proof's signature check loads a value [[`6f3ff86`](https://github.com/basicswap/secp256k1/commit/6f3ff86a)]
+* Update coincurve to `basicswap_v0.6`, which bundles the fixed secp256k1 [[`66c5e83`](https://github.com/basicswap/basicswap/commit/66c5e83b)]
+* Refuse ed25519 keys that aren't 32 bytes [[`8799ba8`](https://github.com/basicswap/basicswap/commit/8799ba86)]
+
+### Build and docs
+
+* Raise the version to 0.19.5, pin the production swapclient to it, and update the Guix package [[`96560bc`](https://github.com/basicswap/basicswap/commit/96560bc4)] [[`0ad9dd9`](https://github.com/basicswap/basicswap/commit/0ad9dd99)] [[`703e47b`](https://github.com/basicswap/basicswap/commit/703e47b1)]
+* Fix lint in the release notes [[`6db0405`](https://github.com/basicswap/basicswap/commit/6db04051)]
+
+You can inspect every change on the [v0.19.4 to v0.19.5 comparison page](https://github.com/basicswap/basicswap/compare/v0.19.4...v0.19.5).
+
+## Stay connected
+
+Keep up with BasicSwap on social media:
+
+- **X:** [@BasicSwapDEX](https://x.com/BasicSwapDEX)
+- **Matrix:** [BasicSwap channel](https://matrix.to/#/#basicswap:matrix.org)
+- **GitHub:** [BasicSwap repositories](https://github.com/basicswap)
+- **Support the project:** [Donation page](https://basicswapdex.com/donations)
