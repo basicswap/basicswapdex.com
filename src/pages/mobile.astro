@@ -60,7 +60,7 @@ const faq = [
   },
   {
     q: 'What are the fees on BasicSwap Mobile?',
-    a: "BasicSwap's protocol charges no fee. You pay the ordinary network fee on each of the two chains, and the wallet app sets any fee of its own.",
+    a: "BasicSwap's protocol charges no fee. Apps that build it in, listed in <a href=\"#surfaces\">apps with BasicSwap built in</a>, may add their own. You also pay the ordinary network fee on each of the two chains.",
   },
   {
     q: 'Do I need to keep the app open during a BasicSwap Mobile swap?',
@@ -103,8 +103,8 @@ const faqLd = {
     ]}
     title={'Cross-chain atomic swaps\nfrom your phone.'}>
     <p data-parity="new">
-      BasicSwap Mobile brings the protocol to people who would rather not run a node. It comes built into wallet apps,
-      so there's no blockchain to download and no account to create, and your keys never leave your phone.
+      BasicSwap Mobile brings the protocol to people who would rather not run a node. It comes built into wallet apps
+      made by other teams, so there's no blockchain to download and no account to create, and your keys never leave your phone.
     </p>
     <p class="runs" data-parity="new">Runs on iOS and Android</p>
     <Fragment slot="actions">
@@ -137,9 +137,12 @@ const faqLd = {
   <section class="section band-surface" id="surfaces">
     <div class="container">
       <SectionHead kicker="integrations · open protocol" title="Apps with BasicSwap built in.">
-        <p data-parity="new">There's no BasicSwap app of its own. Wallets build the open protocol in, and you swap from inside them.</p>
+        <p data-parity="new">
+          BasicSwap Mobile comes built into wallet apps made by other teams. The open-source project doesn't publish a
+          mobile app of its own, and each app runs its swaps under its own terms and fees.
+        </p>
       </SectionHead>
-      <Partners />
+      <Partners surface="mobile" />
     </div>
   </section>
 
@@ -163,8 +166,8 @@ const faqLd = {
 
   <CtaBand kicker="other ways to swap" title="Not on your phone? Swap from your computer." id="other-ways">
     <p data-parity="new">
-      BasicSwap Desktop runs every coin and pair on your own computer today. BasicSwap Web will bring the same swaps to
-      a browser tab, with nothing to install, once it launches.
+      BasicSwap Desktop runs every coin and pair on your own computer today. BasicSwap Web brings the same swaps to a
+      browser tab, with no node to run.
     </p>
     <Fragment slot="actions">
       <a class="btn btn-primary btn-lg" href="/desktop">Explore Desktop</a>

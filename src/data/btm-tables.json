@@ -350,7 +350,7 @@
         "label": "How you get it",
         "cells": [
           {
-            "text": "<a href=\"/desktop\">Desktop</a> today, with <a href=\"/web\">Web</a> and <a href=\"/mobile\">Mobile</a> launching",
+            "text": "<a href=\"/desktop\">Desktop</a> and <a href=\"/web\">Web</a> today, with <a href=\"/mobile\">Mobile</a> launching",
             "s": "good"
           },
           {

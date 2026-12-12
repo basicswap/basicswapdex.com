@@ -27,7 +27,7 @@ const CH = 17;
 const ALL = [
   { k: 'desktop', label: 'Desktop', soon: false, Mock: DeskSwap },
   { k: 'mobile', label: 'Mobile', soon: false, Mock: QuickSwap },
-  { k: 'web', label: 'Web', soon: true, Mock: WebSwap },
+  { k: 'web', label: 'Web', soon: false, Mock: WebSwap },
 ] as const;
 const chapters = (only ? ALL.filter((c) => c.k === only) : ALL).map((c, i) => ({ ...c, at: i * CH }));
 const solo = chapters.length === 1;

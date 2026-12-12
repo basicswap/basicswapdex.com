@@ -1,0 +1,231 @@
+---
+title: "BasicSwap v0.19.6: Signed SMSG Headers, Safer Swaps and Per-Coin Minimums"
+seoTitle: "BasicSwap v0.19.6: SMSG 2.3, Swap Fixes and Coin Minimums"
+date: 2026-12-11
+author: "BasicSwap Team"
+tags: ["News", "Release", "Security"]
+description: "BasicSwap v0.19.6 moves swap messages to SMSG 2.3 and sends them from a queue that survives a restart, fixes several edge cases in secret-hash swaps, gives each coin its own minimum offer amount, and adds an Identities page. It also updates Particl, Bitcoin and Dash Core."
+seoDescription: "BasicSwap v0.19.6 brings SMSG 2.3 swap messages, secret-hash swap fixes, per-coin offer minimums, an Identities page and Particl, Bitcoin and Dash Core updates."
+thumbnail: ./images/Medium_BSX_19_6.jpg
+banner: ./images/Blog_BSX_19_6.jpg
+---
+BasicSwap v0.19.6 is out six days after v0.19.5, and most of its changes sit below the interface. Two v0.19.6 nodes in a swap now exchange messages as SMSG 2.3, which signs the message header, and BasicSwap queues its own SMSG messages so that a pending send survives a restart. Secret-hash swaps get several fixes, EVM swaps handle rising gas fees better, and hardening work covers Electrum, Nostr, RPC and the web interface. On the visible side, each coin now has its own minimum offer amount, the AMM revokes offers whose rate has drifted, and a new **Identities** page shows the addresses you've dealt with.
+
+The release updates Particl, Bitcoin and Dash Core, so run `--upgradecores` as described [below](#install-the-latest-basicswap-update).
+
+<Callout type="warning" title="Update Particl Core to 27.2.7.2">
+SMSG 2.3 needs Particl Core 27.2.7.2, which `--upgradecores` installs, as earlier releases can't read SMSG 2.3 messages. With a Particl Core older than 27.2.7.0, your bids stay on the previous protocol version and the older SMSG format. On 27.2.7.0 or 27.2.7.1, though, your bids go out at the new version and the maker's replies never reach you, so the swap stalls. Makers need the update too, as BasicSwap posts offers at the new protocol version whatever Particl Core you run, and a bid from a user who has already updated arrives as SMSG 2.3, which an older Particl Core never shows you.
+</Callout>
+
+## SMSG 2.3 and a message queue
+
+In SMSG 2.3, the sender's signature covers the header's version, flags, timestamp, time to live, IV and ephemeral key, along with the recipient and the payload, so a relay can't change any of them without breaking the signature. Once the offer and the bid are both at the new protocol versions, BasicSwap refuses any swap message from the other side that isn't 2.3, while offers and revokes stay on the older format so that every node can still read them. Swaps with v0.19.4 and v0.19.5 nodes keep working and stay on the older format ([PR #899](https://github.com/basicswap/basicswap/pull/899)).
+
+BasicSwap used to hand each message to particld to encrypt, hash and send, whereas it now builds its SMSG messages itself, apart from portal control messages, and keeps them in a database queue. A background thread computes their proof of work and sends them, so a message still waiting at shutdown goes out after the restart, unless its time to live has run out. `smsg_max_send_work`, 127 by default, caps the work one message may take, and setting `"smsg_pow_without_smsg": false` in `basicswap.json` lets messages that reach SMSG neither directly nor through a portal skip it. Support for SMSG payload version 1 and the `smsg_add_to_outbox` setting are gone, and BasicSwap no longer reads the `smsg_payload_version` setting, since it always sends payload version 2.
+
+## Secret-hash swaps
+
+In a secret-hash swap, the seller claims the buyer's coins by revealing a secret that the buyer then uses to claim the seller's. The buyer's lock, the participate transaction, lasts half as long as the seller's, so a secret revealed just before the buyer's refund unlocked would let the buyer take the refund and claim as well. With a time-based lock, the seller now redeems only while that refund is more than three times the expected confirmation time away, and posting an offer or accepting a bid refuses a lock too short to leave that margin ([commit `6653cc4`](https://github.com/basicswap/basicswap/commit/6653cc4a)).
+
+On the buyer's side, a spend of the participate transaction without the secret used to count as the buyer's refund. It now counts only if it's the refund transaction the buyer's node built, and any other spend is logged as a warning on the bid while the output stays watched ([commit `0e0d24d`](https://github.com/basicswap/basicswap/commit/0e0d24dc)). Smaller fixes read the secret from raw scriptSig bytes on coins without segwit, retry a failed initiate redeem while that transaction is unspent, and keep a redeemed or refunded participate transaction from falling back to "confirmed" ([commit `86849b2`](https://github.com/basicswap/basicswap/commit/86849b2b), [commit `a4175a1`](https://github.com/basicswap/basicswap/commit/a4175a1a), [commit `9f77f37`](https://github.com/basicswap/basicswap/commit/9f77f379)).
+
+## Gas fees in EVM swaps
+
+When the other side of an ETH, USDT0 or USDC swap doesn't hold enough of the coin to pay for their claim, their node asks for gas, and BasicSwap sends it once their lock confirms. This gas drip used to cover the claim at twice the current gas price, whereas it's now sized to what the claim must hold, with room for the base fee to rise over four blocks, kept within your fee cap and reduced by whatever the claim address already holds. When you're the EVM side, each swap's refund reserve is priced at the higher of four times the gas price and your **Max Fee Per Gas** setting, which earlier versions ignored in favour of the built-in default ([PR #903](https://github.com/basicswap/basicswap/pull/903), [PR #908](https://github.com/basicswap/basicswap/pull/908)).
+
+With a cap set, as Ethereum has by default at 5 gwei, BasicSwap no longer bids on or accepts EVM swaps while fees are above it, rather than starting a swap whose lock then waits for fees to drop, and early refunds stay under the cap until the last two margins before their deadline ([PR #903](https://github.com/basicswap/basicswap/pull/903)). EVM RPC replies missing a chain ID or result, or carrying short `eth_call` data, are now retried instead of failing the swap, and responses over 8 MB are refused ([PR #899](https://github.com/basicswap/basicswap/pull/899)). Smart Buy also sizes the redeem fee correctly for EVM pairs with coins other than Monero, and the fee preview on XMR to EVM offers is fixed ([PR #892](https://github.com/basicswap/basicswap/pull/892), [PR #895](https://github.com/basicswap/basicswap/pull/895)).
+
+## Minimum offer amounts for each coin
+
+Most coins shared a minimum offer amount of 0.001, with Ethereum at 0.005 and USDT0 and USDC at 1. Each coin now has its own:
+
+| Coin | Minimum |
+| --- | --- |
+| Bitcoin | 0.0005 BTC |
+| Litecoin, Dash, Decred | 0.01 |
+| Particl, PIVX, Namecoin, Firo, Dogecoin, Wownero | 1 |
+
+Monero, Bitcoin Cash, Ethereum, USDC and USDT0 keep theirs. BasicSwap refuses an offer with either side below its coin's minimum, received offers included, so offers that older nodes post under the new minimums won't show in your order book. Bitcoin's minimum went down, so older nodes in turn refuse a v0.19.6 offer whose Bitcoin side is between 0.0005 and 0.001 BTC. You can set a different minimum with `min_amount`, in whole coins, in the coin's `chainclients` section of `basicswap.json` ([PR #880](https://github.com/basicswap/basicswap/pull/880)).
+
+## Addresses and identities
+
+The AMM used to send each offer from a new SMSG address by default. New templates now default to `"address": "static"`, which `createoffers` replaces with a new SMSG address on the template's first post, so bidders who trade with the template more than once can recognize the maker. Templates without an `address` key also become static, while those saved with `"auto"`, the old default, keep a new address per offer.
+
+The bid form likewise preselects the address you last bid from with the same maker, marked "(used with this maker)", so that a maker who auto-accepts known identities can recognize you, though you can still choose **New Address**. Smart Buy reuses the address last used with each maker, if there is one, without offering a choice, and the bulk bid API takes an `addr_from` of `"-1"`, as a string, for a new address ([PR #906](https://github.com/basicswap/basicswap/pull/906)).
+
+The new **Identities** page lists the addresses you've dealt with, most successful swaps first, with your own under **My Addresses**, and each identity's page now shows your interactions with it ([PR #906](https://github.com/basicswap/basicswap/pull/906)). Auto-accept for known identities now counts a user's swaps in both roles instead of one ([PR #894](https://github.com/basicswap/basicswap/pull/894)).
+
+<figure>
+  <Img src="./images/identities-page-v019_6.jpg" alt="The BasicSwap v0.19.6 Identities page on its Counterparties tab, listing nine Particl addresses with their label, successful, failed and rejected swap counts and automation override, most successful first" width="2880" height="2116" />
+  <figcaption>The Identities page in BasicSwap v0.19.6, with example addresses and counts.</figcaption>
+</figure>
+
+## Other notable updates
+
+### The AMM and prices
+
+The AMM now revokes and reposts an offer whose rate has drifted from the template's current rate by more than `revoke_drift_percent`, unless a bid on it is being negotiated. The setting defaults to the larger of `ratetweakpercent` and 1%, or to 0, which turns it off, in the static, only and minrate modes. The AMM also ignores prices older than `rate_max_age_seconds`, 120 by default, and its add and edit dialogs are now split into steps that use each coin's minimum ([PR #901](https://github.com/basicswap/basicswap/pull/901)).
+
+Prices are now fetched on demand when the cached one is stale, and background fetching pauses after 15 minutes without a price being read ([PR #901](https://github.com/basicswap/basicswap/pull/901)). Over Tor, price requests now wait 15 seconds instead of 5 ([PR #910](https://github.com/basicswap/basicswap/pull/910)).
+
+<Callout type="info" title="AMM users">
+Existing templates set to `"auto"` keep a new address per offer until you change them to `"static"`.
+</Callout>
+
+### Offers
+
+Revoking an offer now marks it revoked on your node straight away, where before your node waited for its own revoke message to come back over the network ([PR #900](https://github.com/basicswap/basicswap/pull/900)). Editing an offer's auto-accept strategy works again, and archiving offers is fixed ([PR #902](https://github.com/basicswap/basicswap/pull/902), [PR #905](https://github.com/basicswap/basicswap/pull/905)). Delayed auto-accept bids and adaptor-signature bids still being received are now capped per offer and per sender, at 100 and 3 by default, and when an offer is full of bids still being received, a bid from a bidder with a good record replaces the oldest one from a bidder without one ([PR #899](https://github.com/basicswap/basicswap/pull/899)).
+
+### Hardening
+
+The release also hardens the node in many places:
+
+- BasicSwap won't start with a coincurve older than 21.0.6.
+- Electrum servers that send bad block heights or scripthash statuses are dropped, Electrum fee estimates above `high_feerate` or that aren't numbers are refused, and those under the hard minimum are raised to it.
+- An Electrum lock transaction that can't be read is left for the next pass instead of being taken as a lock with no output.
+- Nostr relays get a handshake limit and their own send queues, are dropped on an oversized frame, and have their event pubkeys length checked.
+- WebSocket clients get send queues and a cap, `ws_max_clients`, 64 by default, and HTTP headers are capped at 64 KB.
+- RPC calls get a total deadline of twice their timeout, and kept RPC connections close when their thread exits and before a daemon stops.
+- Connection requests are accepted only for your own offers, and a `proof_address` over 128 characters or a clearsigned hash file with an unescaped dash line is refused.
+- Pages shown before login display zero for swap, offer and bid counts.
+- Message event log rows and received bids that were never accepted are pruned, and each expiry step runs on its own, so one failure no longer stops the rest.
+
+### Smaller fixes
+
+- Adaptor-signature swaps update lock tx B's output index when its txid changes, and Particl Blind lock tx B and its spend pay the swap's fee rate.
+- Abandoning a bid needs debug mode once any lock transaction exists, and the abandon texts say nothing is refunded automatically.
+- A truncated Litecoin MWEB integrating transaction is refused instead of being read short.
+- A new database on a Particl wallet that already has the SMSG keys account reuses it instead of failing ([PR #909](https://github.com/basicswap/basicswap/pull/909)).
+- `basicswap-prepare` imports a signer's key again when the keyring is missing one of its listed keys.
+
+## Install the latest BasicSwap update
+
+To install, [update BasicSwap through the usual process](/docs/user-guides/update) and relaunch.
+
+<Callout type="info" title="What to expect on upgrade">
+Back up your data folder first, `~/coinswaps` if you followed the install guide or `/var/data/coinswaps` with Docker. On its first start, BasicSwap upgrades its database from version 43 to 47. Running `--upgradecores` brings in Particl Core 27.2.7.2, Bitcoin Core 31.3 and Dash Core 24.0.5, though a Bitcoin full node with a legacy wallet on a Core version before 30 moves to 29.5 instead, unless you add `--uselatest=bitcoin` to migrate the wallet. A run with `--uselatest=bitcoin` only upgrades Particl and Bitcoin, so run `--upgradecores` once more without it for your other coins. The pinned pycryptodome version changes too, so rebuild Docker images with `--no-cache`, or reinstall the requirements without Docker. Swaps with v0.19.4 and v0.19.5 nodes keep working.
+</Callout>
+
+### Docker
+
+If you installed BasicSwap with Docker:
+
+1. From your BasicSwap repository's `docker` folder, stop the running container with `docker-compose stop`.
+2. From that same folder, run `git fetch --tags origin`, then `git checkout v0.19.6`.
+3. Run `docker-compose build --no-cache`.
+4. Run `docker-compose run --rm swapclient basicswap-prepare --datadir=/coindata --upgradecores`.
+5. When the core update finishes, launch BasicSwap again with `docker-compose up`.
+
+Depending on your Docker version, the command may be `docker compose` without the dash.
+
+### Non-Docker
+
+If you installed BasicSwap without Docker, use the steps below and replace `$HOME/coinswaps` with your installation directory if it differs:
+
+1. Shut down BasicSwap properly.
+2. Run `export SWAP_DATADIR="$HOME/coinswaps"`.
+3. Run `source "$SWAP_DATADIR/venv/bin/activate"`.
+4. From `$SWAP_DATADIR/basicswap`, run `git fetch --tags origin`, then `git checkout v0.19.6`.
+5. Run `pip3 install --require-hashes -r requirements.txt`.
+6. Run `pip3 install .`.
+7. Run `basicswap-prepare --datadir="$SWAP_DATADIR" --upgradecores`.
+8. Launch BasicSwap as usual.
+
+### Production Docker setup
+
+The production setup in `docker/production` now pins its swapclient to the commit that raised the version to 0.19.6.
+
+### Install script
+
+If you installed BasicSwap with [Nahuhh's GitHub installation script](https://github.com/nahuhh/basicswap-bash/), run `bsx-update`.
+
+## Changelog
+
+The v0.19.6 changelog, grouped by area.
+
+### SMSG and networks
+
+* Use SMSG 2.3 for messages between nodes at the new protocol versions, and require it for their swap messages [[`dd69f3c`](https://github.com/basicswap/basicswap/commit/dd69f3c4)] [[`89a8b99`](https://github.com/basicswap/basicswap/commit/89a8b992)] [[`400df04`](https://github.com/basicswap/basicswap/commit/400df04d)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Keep bids on the previous protocol version while particld is older than 27.2.7 [[`7a1f68f`](https://github.com/basicswap/basicswap/commit/7a1f68f1)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Build SMSG messages in BasicSwap, and hash and send them from a database queue on a background thread [[`f797302`](https://github.com/basicswap/basicswap/commit/f7973028)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Decode proof of work targets as Particl does, try every nonce, and carry the proof of work on copies forwarded to other networks [[`274a967`](https://github.com/basicswap/basicswap/commit/274a9677)] [[`b2013f9`](https://github.com/basicswap/basicswap/commit/b2013f90)] [[`a02fb54`](https://github.com/basicswap/basicswap/commit/a02fb540)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Set particld's `maxSendWork` at startup when it supports the option, hash portal messages to the portal's difficulty, and add `smsg_pow_without_smsg` [[`8a862e6`](https://github.com/basicswap/basicswap/commit/8a862e61)] [[`cc9179e`](https://github.com/basicswap/basicswap/commit/cc9179e2)] [[`94945de`](https://github.com/basicswap/basicswap/commit/94945de1)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Remove SMSG payload version 1, the paths for a particld too old for payload version 2, and the `smsg_add_to_outbox` setting [[`af1029a`](https://github.com/basicswap/basicswap/commit/af1029a5)] [[`68e2476`](https://github.com/basicswap/basicswap/commit/68e2476e)] [[`478f8cc`](https://github.com/basicswap/basicswap/commit/478f8cc8)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Create local SMSG addresses with anonymous receive off [[`8b412b3`](https://github.com/basicswap/basicswap/commit/8b412b3d)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Accept connection requests only for this node's own offers, expire routes without links, run each expiry step on its own so one failure doesn't stop the others, and list message networks in sorted order [[`bf2b36f`](https://github.com/basicswap/basicswap/commit/bf2b36fc)] [[`ce22352`](https://github.com/basicswap/basicswap/commit/ce223520)] [[`4100a9b`](https://github.com/basicswap/basicswap/commit/4100a9bb)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Store the bid ID on a received bid's network link row, and log network debug lines in the NET category [[`61d9aef`](https://github.com/basicswap/basicswap/commit/61d9aef4)] [[`5822bfd`](https://github.com/basicswap/basicswap/commit/5822bfd6)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Reuse the SMSG keys account when the wallet already has it [[`33e5c71`](https://github.com/basicswap/basicswap/commit/33e5c718)] / [PR #909](https://github.com/basicswap/basicswap/pull/909)
+
+### Secret-hash swaps
+
+* Redeem the participate txn only with a margin before its refund unlocks, and check that offers and accepts leave room for it [[`6653cc4`](https://github.com/basicswap/basicswap/commit/6653cc4a)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Count a participate txn spend without the secret as the buyer's refund only when it's the buyer's own refund txn [[`0e0d24d`](https://github.com/basicswap/basicswap/commit/0e0d24dc)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Read the secret from the scriptSig bytes, and queue a failed initiate txn redeem again while the txn is unspent [[`86849b2`](https://github.com/basicswap/basicswap/commit/86849b2b)] [[`a4175a1`](https://github.com/basicswap/basicswap/commit/a4175a1a)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Keep a participate txn state that is already redeemed or refunded, and set the participating state after building the seller's redeem [[`9f77f37`](https://github.com/basicswap/basicswap/commit/9f77f379)] [[`d366109`](https://github.com/basicswap/basicswap/commit/d3661091)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+
+### Adaptor-signature swaps
+
+* Update the lock tx B output index when its txid changes [[`94c8cf8`](https://github.com/basicswap/basicswap/commit/94c8cf8f)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Pay the swap's fee rate on Particl Blind lock tx B and its spend, and let Particl Blind's funding call take a change address for fee previews [[`05881e5`](https://github.com/basicswap/basicswap/commit/05881e56)] [[`942f03a`](https://github.com/basicswap/basicswap/commit/942f03a9)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+
+### EVM swaps
+
+* Don't bid or accept while the network fee is above the cap [[`c3d3f89`](https://github.com/basicswap/basicswap/commit/c3d3f896)] / [PR #903](https://github.com/basicswap/basicswap/pull/903)
+* Size the gas drip to what the claim must hold, with room for the base fee to rise, and price the refund reserve at no less than your configured fee cap [[`1d3e976`](https://github.com/basicswap/basicswap/commit/1d3e976d)] [[`9df8b67`](https://github.com/basicswap/basicswap/commit/9df8b67c)] [[`bd52311`](https://github.com/basicswap/basicswap/commit/bd52311e)] / [PR #903](https://github.com/basicswap/basicswap/pull/903), [PR #908](https://github.com/basicswap/basicswap/pull/908)
+* Keep the early refund under the cap until its last two margins [[`3c4bc3a`](https://github.com/basicswap/basicswap/commit/3c4bc3a8)] / [PR #903](https://github.com/basicswap/basicswap/pull/903)
+* Retry RPC replies without a chain ID or result, or with short `eth_call` data, and bound response reads to 8 MB [[`1d918b4`](https://github.com/basicswap/basicswap/commit/1d918b43)] [[`9c048af`](https://github.com/basicswap/basicswap/commit/9c048af5)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Size Smart Buy's EVM pair redeem fee for coins other than Monero [[`d630c56`](https://github.com/basicswap/basicswap/commit/d630c568)] / [PR #892](https://github.com/basicswap/basicswap/pull/892)
+* Fix the fee preview for XMR-EVM offers, and make the lock period minimum follow `min_sequence_lock_seconds` [[`920b0d2`](https://github.com/basicswap/basicswap/commit/920b0d21)] [[`42cb362`](https://github.com/basicswap/basicswap/commit/42cb3625)] / [PR #895](https://github.com/basicswap/basicswap/pull/895)
+
+### Electrum
+
+* Check server heights and scripthash statuses, and drop a server that sends bad ones [[`b3c7e93`](https://github.com/basicswap/basicswap/commit/b3c7e931)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Bound fee estimates by `high_feerate` and the hard minimum, refuse non-numeric replies, and use the cached rate or retry after an error [[`319a40b`](https://github.com/basicswap/basicswap/commit/319a40b8)] [[`a4175a1`](https://github.com/basicswap/basicswap/commit/a4175a1a)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Leave a lock tx that can't be read for the next pass [[`6f5dc13`](https://github.com/basicswap/basicswap/commit/6f5dc133)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Refuse a truncated Litecoin MWEB integrating tx instead of reading it short [[`7a140a3`](https://github.com/basicswap/basicswap/commit/7a140a38)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+
+### Offers, bids and the AMM
+
+* Set per-coin minimum offer amounts, and let a `chainclients` `min_amount` setting replace a coin's minimum [[`2a8fadb`](https://github.com/basicswap/basicswap/commit/2a8fadb5)] [[`a12aa7b`](https://github.com/basicswap/basicswap/commit/a12aa7b0)] [[`47a120c`](https://github.com/basicswap/basicswap/commit/47a120c8)] / [PR #880](https://github.com/basicswap/basicswap/pull/880)
+* Give each AMM offer template a static address, and reuse the bid address used with a maker while still allowing a new one [[`e116221`](https://github.com/basicswap/basicswap/commit/e116221c)] [[`d375ba3`](https://github.com/basicswap/basicswap/commit/d375ba3d)] [[`1e993e4`](https://github.com/basicswap/basicswap/commit/1e993e45)] / [PR #906](https://github.com/basicswap/basicswap/pull/906)
+* Add the Identities page [[`89980b5`](https://github.com/basicswap/basicswap/commit/89980b54)] / [PR #906](https://github.com/basicswap/basicswap/pull/906)
+* Count a known identity's swaps in both roles for auto-accept [[`c71a224`](https://github.com/basicswap/basicswap/commit/c71a2244)] / [PR #894](https://github.com/basicswap/basicswap/pull/894)
+* Revoke and repost AMM offers whose rate drifted past `revoke_drift_percent`, and split the AMM offer dialogs into steps that use coin minimums [[`0b90a46`](https://github.com/basicswap/basicswap/commit/0b90a469)] [[`f61a0e6`](https://github.com/basicswap/basicswap/commit/f61a0e6c)] / [PR #901](https://github.com/basicswap/basicswap/pull/901)
+* Revoke offers locally, so revoking works on Nostr and SimpleX [[`ca72311`](https://github.com/basicswap/basicswap/commit/ca723118)] / [PR #900](https://github.com/basicswap/basicswap/pull/900)
+* Fix editing an offer's auto-accept strategy, and fix archiving an offer [[`422d292`](https://github.com/basicswap/basicswap/commit/422d2923)] [[`d6f6a7c`](https://github.com/basicswap/basicswap/commit/d6f6a7c3)] / [PR #902](https://github.com/basicswap/basicswap/pull/902), [PR #905](https://github.com/basicswap/basicswap/pull/905)
+* Cap delayed auto-accept bids and bids still being received per offer and per sender, let a known bidder's bid take an unknown address's place at the cap, and fix `countAcceptedBids`' offer filter [[`2b67a15`](https://github.com/basicswap/basicswap/commit/2b67a155)] [[`b8c21b3`](https://github.com/basicswap/basicswap/commit/b8c21b31)] [[`99c5e00`](https://github.com/basicswap/basicswap/commit/99c5e00c)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+
+### Rates
+
+* Refresh prices on demand, pause the fetch when idle, add a market drift helper, and use one coin mapping for prices [[`8c295ed`](https://github.com/basicswap/basicswap/commit/8c295ed1)] [[`ba984c5`](https://github.com/basicswap/basicswap/commit/ba984c5d)] [[`fb70e0d`](https://github.com/basicswap/basicswap/commit/fb70e0d7)] / [PR #901](https://github.com/basicswap/basicswap/pull/901)
+* Time out price requests over Tor after 15 seconds instead of 5 [[`59c1e57`](https://github.com/basicswap/basicswap/commit/59c1e575)] / [PR #910](https://github.com/basicswap/basicswap/pull/910)
+
+### Security and robustness
+
+* Refuse to start with coincurve older than 21.0.6 [[`f25ad1a`](https://github.com/basicswap/basicswap/commit/f25ad1a8)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Refuse a bid `proof_address` longer than 128 characters, and a clearsigned hash file with an unescaped dash line [[`cd648c4`](https://github.com/basicswap/basicswap/commit/cd648c42)] [[`9c140da`](https://github.com/basicswap/basicswap/commit/9c140dae)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Give UI WebSocket clients send queues and a cap, release the database lock on a failed connect, and cap HTTP headers at 64 KB [[`f80e6c9`](https://github.com/basicswap/basicswap/commit/f80e6c97)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Give Nostr relays a handshake limit and their own send queues, drop them on an oversized frame, and length check event pubkeys before they reach C code, as well as a key share that bids received before v0.19.5 stored unchecked [[`024d6b0`](https://github.com/basicswap/basicswap/commit/024d6b04)] [[`3f98e8c`](https://github.com/basicswap/basicswap/commit/3f98e8c9)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Give RPC calls a total deadline of twice their timeout, and close kept RPC connections when their thread exits and before a daemon stops [[`4c20bdc`](https://github.com/basicswap/basicswap/commit/4c20bdc7)] [[`40de30f`](https://github.com/basicswap/basicswap/commit/40de30f0)] [[`9120eac`](https://github.com/basicswap/basicswap/commit/9120eaca)] / [PR #899](https://github.com/basicswap/basicswap/pull/899), [PR #907](https://github.com/basicswap/basicswap/pull/907)
+* Show zero swap, offer and bid counts on pages before login [[`c42d19f`](https://github.com/basicswap/basicswap/commit/c42d19f0)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Require debug mode to abandon a bid once any lock tx exists, and say in the abandon texts that nothing is refunded automatically [[`6d66811`](https://github.com/basicswap/basicswap/commit/6d668114)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+* Prune message event log rows and received bids that were never accepted, and index swaps by bid ID [[`c071f53`](https://github.com/basicswap/basicswap/commit/c071f539)] [[`4be2c26`](https://github.com/basicswap/basicswap/commit/4be2c263)] / [PR #899](https://github.com/basicswap/basicswap/pull/899)
+
+### Daemons, build and dependencies
+
+* Raise Particl Core to 27.2.7.2 [[`0c1a819`](https://github.com/basicswap/basicswap/commit/0c1a8191)] / [PR #898](https://github.com/basicswap/basicswap/pull/898)
+* Raise Bitcoin Core to 31.3 and the legacy version to 29.5 [[`adaef17`](https://github.com/basicswap/basicswap/commit/adaef173)] / [PR #896](https://github.com/basicswap/basicswap/pull/896)
+* Raise Dash Core to 24.0.5 and update its signing key, and import a signer's key again when the keyring lacks one [[`50dc086`](https://github.com/basicswap/basicswap/commit/50dc0865)] [[`85f6cbd`](https://github.com/basicswap/basicswap/commit/85f6cbdd)] / [PR #897](https://github.com/basicswap/basicswap/pull/897)
+* Bump pycryptodome from 4.6.0 to 4.7.0 [[`5963cc3`](https://github.com/basicswap/basicswap/commit/5963cc3c)] / [PR #904](https://github.com/basicswap/basicswap/pull/904)
+* Raise the version to 0.19.6, pin the production swapclient to it, and update the Guix package [[`87f0689`](https://github.com/basicswap/basicswap/commit/87f0689c)] [[`ce5486f`](https://github.com/basicswap/basicswap/commit/ce5486f4)] [[`ba9db2e`](https://github.com/basicswap/basicswap/commit/ba9db2e5)]
+
+You can inspect every change on the [v0.19.5 to v0.19.6 comparison page](https://github.com/basicswap/basicswap/compare/v0.19.5...v0.19.6).
+
+## Stay connected
+
+Keep up with BasicSwap on social media:
+
+- **X:** [@BasicSwapDEX](https://x.com/BasicSwapDEX)
+- **Matrix:** [BasicSwap channel](https://matrix.to/#/#basicswap:matrix.org)
+- **GitHub:** [BasicSwap repositories](https://github.com/basicswap)
+- **Support the project:** [Donation page](https://basicswapdex.com/donations)

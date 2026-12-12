@@ -62,7 +62,7 @@
   },
   "web": {
     "title": "BasicSwap Web - Cross-chain atomic swaps in your browser",
-    "description": "Coming soon: swap crypto across chains from a browser tab, in the websites and web wallets you already use, with nothing to install and your keys kept with you.",
+    "description": "Swap Bitcoin, Monero and Litecoin across chains from a browser tab, in apps built on BasicSwap such as CoreSwaps, with no node to run and your keys kept with you.",
     "path": "/web"
   }
 }

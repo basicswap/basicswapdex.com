@@ -72,7 +72,7 @@
         "name": "Does BasicSwap require a native coin or token to use?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. BasicSwap has no native coin, no token, and no monetization layer, so nothing sits between you and a swap. That also makes it a simple base for other apps and services to build on. You can trade USDT0 and USDC, two stablecoins that companies issue, but BasicSwap has no token of its own."
+          "text": "No. BasicSwap has no native coin or token, and the protocol charges no fee, which makes it a simple base for other apps and services to build on. Those apps can set fees of their own. You can trade USDT0 and USDC, two stablecoins that companies issue, but BasicSwap has no token of its own."
         }
       },
       {
@@ -160,7 +160,7 @@
         "name": "Do you collect any data about me?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. BasicSwap is peer-to-peer and open-source. There is no central party, operator, or service provider to collect or share your data. This website stores nothing about you either."
+          "text": "No. BasicSwap is peer-to-peer and open-source. BasicSwap Desktop has no central party to collect or share your data, and this website stores nothing about you either. Apps built on BasicSwap have their own privacy policies."
         }
       },
       {

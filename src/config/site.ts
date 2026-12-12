@@ -37,7 +37,7 @@ export type NavGroup = { label: string; items: ProductLink[] };
 export const PRODUCTS: ProductLink[] = [
   { label: 'Desktop', href: '/desktop', icon: 'monitor', blurb: 'The full protocol on your own computer' },
   { label: 'Mobile', href: '/mobile', icon: 'phone', blurb: 'Swaps built into wallet apps on your phone', soon: true },
-  { label: 'Web', href: '/web', icon: 'globe', blurb: 'Swaps built into websites you already use', soon: true, fresh: true },
+  { label: 'Web', href: '/web', icon: 'globe', blurb: 'Swaps in browser apps built on BasicSwap', fresh: true },
 ];
 
 export const isGroup = (entry: NavLink | NavGroup): entry is NavGroup => 'items' in entry;
@@ -97,6 +97,9 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[] }[] = [
     ],
   },
 ];
+
+// The product built on BasicSwap, named on the Mobile and Web pages.
+export const GATEWAY_NAME = 'CoreSwaps';
 
 export const ORGANIZATION_LD = {
   '@context': 'https://schema.org',

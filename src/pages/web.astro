@@ -1,12 +1,14 @@
 ---
-// BasicSwap Web: BasicSwap's atomic swaps in a browser tab. Not released yet,
-// so the page explains how it will work and what a site can and can't do, and
-// points to Desktop for swapping today. Sections, in order:
+// BasicSwap Web: BasicSwap's atomic swaps in a browser tab, through apps that
+// build the protocol in. The page lists those apps, explains how a swap works
+// and what a site can and can't do, and points to Desktop and Mobile as the
+// other ways to swap. Sections, in order:
 //   hero        the web swap played in a made-up exchange site (SwapTour)
+//   apps        the apps with BasicSwap built in, who runs them and their fees
 //   how         three steps from opening a site to a settled swap
 //   benefits    three things Web gives you that the others don't
 //   trust       what the site, your wallet and the blockchains each hold
-//   today       Desktop for swapping now, and Mobile coming soon
+//   today       the other ways to swap: Desktop, and Mobile coming soon
 //   questions   a short FAQ (also the FAQPage structured data)
 //   other-ways  Desktop again, to close
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -18,6 +20,7 @@ import BenefitVisual from '../components/web/BenefitVisual.astro';
 import TodayDevices from '../components/web/TodayDevices.astro';
 import CtaBand from '../components/sections/CtaBand.astro';
 import Icon from '../components/Icon.astro';
+import Partners from '../components/mobile/Partners.astro';
 import { breadcrumb } from '../lib/seo';
 import pages from '../data/pages.json';
 
@@ -31,8 +34,8 @@ const ICONS = {
 const steps = [
   {
     icon: ICONS.browser,
-    title: 'Open a site with it built in',
-    body: "Go to a website or web wallet that runs BasicSwap. There's nothing to install and nothing to sync.",
+    title: 'Open an app with it built in',
+    body: "Open a browser extension or website that runs BasicSwap. There's no node to run and nothing to sync.",
   },
   {
     icon: ICONS.form,
@@ -48,8 +51,8 @@ const steps = [
 
 const benefits = [
   {
-    title: 'Nothing to install, on any computer',
-    body: "The swap screens work as soon as the page loads, on Windows, macOS or Linux. There's no node to run and nothing to keep updated.",
+    title: 'No node to run, on any computer',
+    body: 'The swap screens work in your browser on Windows, macOS or Linux, with no blockchain to download and no node to keep updated.',
   },
   {
     title: 'Your keys stay with you',
@@ -71,12 +74,12 @@ const can = [
 // lead with the answer and may hold internal links (trusted HTML).
 const faq = [
   {
-    q: 'When does BasicSwap Web launch?',
-    a: "There's no date yet. We'll announce it on this page when BasicSwap Web goes live.",
+    q: 'Where can I use BasicSwap Web?',
+    a: 'In the apps listed under <a href="#apps">apps with BasicSwap built in</a>. CoreSwaps, a website with an optional browser extension, is the first, and new apps are added as they launch.',
   },
   {
     q: 'What is BasicSwap Web?',
-    a: 'BasicSwap Web brings BasicSwap, the decentralized exchange for cross-chain atomic swaps, to your web browser. You trade directly with another person from a browser tab, with nothing to install or sync, and the two blockchains settle the swap. It runs the same <a href="/protocol">protocol</a> as BasicSwap Desktop and Mobile.',
+    a: 'BasicSwap Web brings BasicSwap, the decentralized exchange for cross-chain atomic swaps, to your web browser. You trade directly with another person from a browser tab, with no node to run or chain to sync, and the two blockchains settle the swap. Other teams build it into browser extensions and websites, and it runs the same <a href="/protocol">protocol</a> as BasicSwap Desktop and Mobile.',
   },
   {
     q: 'Is BasicSwap Web safe to use in a browser?',
@@ -88,23 +91,19 @@ const faq = [
   },
   {
     q: 'What are the fees on BasicSwap Web?',
-    a: "BasicSwap's protocol charges no fee. You pay the ordinary network fee on each of the two chains, and the price is whatever the offer you take sets.",
+    a: "BasicSwap's protocol charges no fee. Apps that build it in, listed in <a href=\"#apps\">apps with BasicSwap built in</a>, may add their own. You also pay the ordinary network fee on each of the two chains, and the price is whatever the offer you take sets.",
   },
   {
-    q: 'Which coins will BasicSwap Web support?',
-    a: 'BasicSwap Web runs the same protocol as Desktop and Mobile, so it draws on the same list of coins, and its offers share one order book with them. The <a href="/desktop#coins">coin table on the Desktop page</a> lists every coin and pair BasicSwap supports today.',
+    q: 'Which coins does BasicSwap Web support?',
+    a: 'Each app picks the coins it offers from the ones BasicSwap supports. CoreSwaps swaps Bitcoin, Monero and Litecoin. The <a href="/desktop#coins">coin table on the Desktop page</a> lists every coin and pair BasicSwap supports.',
   },
   {
     q: 'Can I swap Bitcoin to Monero with BasicSwap Web?',
-    a: 'Not yet. BasicSwap Web hasn\'t launched, and today you swap Bitcoin for Monero with BasicSwap Desktop. <a href="/bitcoin-to-monero">Bitcoin to Monero atomic swaps</a> explains how that trade settles and how to do one.',
+    a: 'Yes. CoreSwaps swaps Bitcoin and Monero in both directions from a browser tab, and BasicSwap Desktop does the same on your own computer. <a href="/bitcoin-to-monero">Bitcoin to Monero atomic swaps</a> explains how that trade settles and how to do one.',
   },
   {
     q: 'How is BasicSwap Web different from an instant swap website?',
     a: 'An instant swap website takes your coins and sends you others from its own reserves, so it holds your funds in between and can freeze them or ask for ID. BasicSwap Web never takes your coins. You trade with another person, and the two chains settle the swap between your wallets.',
-  },
-  {
-    q: 'What can I use until BasicSwap Web launches?',
-    a: '<a href="/desktop">BasicSwap Desktop</a> swaps every supported coin and pair today, on your own computer. <a href="/mobile">BasicSwap Mobile</a> is coming to the Litecoin Nexus Wallet on iOS and Android.',
   },
 ];
 // Search engines get the answers as plain text, without the links.
@@ -121,6 +120,7 @@ const faqLd = {
     ribbon="hero"
     fit
     jump={[
+      { href: '#apps', label: 'Apps with BasicSwap' },
       { href: '#how', label: 'How it works' },
       { href: '#benefits', label: 'What you get' },
       { href: '#trust', label: 'What a site can do' },
@@ -129,20 +129,33 @@ const faqLd = {
     title={'Cross-chain atomic swaps\nin your browser.'}
   >
     <p slot="after" class="not-out">
-      <strong>Not released yet.</strong> Until it launches, <a href="/desktop">Desktop</a> has the same swaps, and <a href="/mobile">Mobile</a> is coming soon too.
+      <strong>Now live.</strong> <a href="#apps">CoreSwaps</a> is the first app to bring BasicSwap to the browser.
     </p>
     <p>
-      BasicSwap Web brings the protocol to the websites and web wallets you already use. They build it into their own
-      pages, so you can swap from a browser tab with nothing to install, while your keys stay in your own wallet.
+      BasicSwap Web brings the protocol to browser extensions and websites made by other teams. They build it in, so
+      you can swap from a browser tab with no node to run, while your keys stay in your own wallet.
     </p>
     <Fragment slot="actions">
-      <a class="btn btn-primary btn-lg" href="#how">See how it works</a>
-      <a class="btn btn-outline btn-lg" href="#today">Swap today</a>
+      <a class="btn btn-primary btn-lg" href="#apps">See the apps</a>
+      <a class="btn btn-outline btn-lg" href="#how">See how it works</a>
     </Fragment>
     <div slot="aside" class="hero-aside">
       <SwapTour only="web" />
     </div>
   </PageHero>
+
+  <!-- the apps with BasicSwap built in -->
+  <section class="section band-surface" id="apps">
+    <div class="container">
+      <SectionHead kicker="integrations · open protocol" title="Apps with BasicSwap built in.">
+        <p>
+          BasicSwap Web comes from browser extensions and websites that other teams build on the open protocol. The
+          open-source project doesn't run a web version itself, and each one sets its own terms and fees.
+        </p>
+      </SectionHead>
+      <Partners surface="web" />
+    </div>
+  </section>
 
   <!-- how it works: three steps on a track, like the swap's own progress bar -->
   <section class="section container" id="how">
@@ -210,7 +223,7 @@ const faqLd = {
   <!-- swap today -->
   <section class="section band-surface" id="today">
     <div class="container">
-      <SectionHead kicker="swap today" title="Can't wait for Web?" class="centred" />
+      <SectionHead kicker="other ways to swap" title="Rather not swap in a browser?" class="centred" />
       <TodayDevices />
     </div>
   </section>
@@ -223,10 +236,10 @@ const faqLd = {
     </div>
   </section>
 
-  <CtaBand kicker="until web launches" title="Swap today with BasicSwap Desktop." id="other-ways">
+  <CtaBand kicker="run it yourself" title="Swap with BasicSwap Desktop." id="other-ways">
     <p>
-      BasicSwap Web is still in development. The same atomic swaps already run on your own computer with BasicSwap
-      Desktop, and BasicSwap Mobile is coming to the Litecoin Nexus Wallet.
+      BasicSwap Desktop runs the same atomic swaps on your own computer, with every coin and pair and no app in
+      between, and BasicSwap Mobile is coming to the Litecoin Nexus Wallet.
     </p>
     <Fragment slot="actions">
       <a class="btn btn-primary btn-lg" href="/desktop"><Icon name="download" />Get Desktop</a>
@@ -236,7 +249,7 @@ const faqLd = {
 </BaseLayout>
 
 <style>
-  /* Not released yet: a plain note under the buttons, its lead-in in
+  /* Now live: a plain note under the buttons, its lead-in in
      BasicSwap yellow (a darker gold on the light theme, for contrast). */
   .not-out {
     --yellow: #f7b500;

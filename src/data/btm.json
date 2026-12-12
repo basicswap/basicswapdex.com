@@ -144,8 +144,8 @@
       "k": "web",
       "name": "Web",
       "icon": "globe",
-      "status": "Coming soon",
-      "body": "BasicSwap Web is in development. It runs the same protocol as Desktop and Mobile, with nothing to install and nothing to sync, and its offers share the same order book.",
+      "status": "Live",
+      "body": "BasicSwap Web runs in browser apps built on the protocol, starting with CoreSwaps. It runs the same protocol as Desktop and Mobile, with no node to run and nothing to sync, and its offers share the same order book.",
       "steps": [
         "Open a site that runs BasicSwap Web.",
         "Pick an amount and an offer from the shared order book.",
@@ -154,7 +154,7 @@
       "links": [
         {
           "href": "/web#how",
-          "label": "How it will work"
+          "label": "How it works"
         },
         {
           "href": "/web#questions",
