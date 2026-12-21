@@ -34,9 +34,9 @@ Click **Add Offer** at the top of the AMM page and fill in:
 | **Offer Type** | **Standing** keeps reposting and skips a new offer whenever it would take your wallet below **Minimum Balance**, **One-time** posts once and stops when that offer has filled, and **Fixed total** stops once **Total to Sell** is reached. These match the [offer types](/docs/user-guides/make-offer#offer-types) of a single offer. |
 | **Offer Valid Seconds** | How long each offer stays up, at least 600 seconds, before the AMM reposts it with a fresh rate. Shorter means the rate tracks the market more closely. |
 | **Swap Type** | Adaptor Sig, the default, or Secret Hash. |
-| **Contract Lock Period** | How long a swap has to complete before refunds are possible, 24 hours by default. |
+| **Contract Lock Period** | How long a swap has to complete before refunds are possible, 4 hours by default. |
 | **Min Swap Amount** and **Offer Size Increment** | The smallest bid the AMM accepts, and the step by which it shrinks the offer after partial fills. |
-| **Auto Accept Bids** | Accept All Bids, Accept Known Identities, or No Auto Accept. The field only shows with **Debug UI** on, and templates otherwise accept all bids. |
+| **Auto Accept Bids** | Accept All Bids, the default, Accept Known Identities, or No Auto Accept. |
 | **SMSG Address / Identity** | The address the offers come from. |
 
 ## Where rates come from
@@ -53,6 +53,14 @@ Click **Add Offer** at the top of the AMM page and fill in:
 | **Static** | Your minimum rate only. |
 
 The AMM posts the base rate times (1 + tweak ÷ 100), but never less than your minimum rate. When it skips an offer for want of a rate, it tries again on the next cycle.
+
+## Checking the market before a swap
+
+The market can move between the time the AMM posts an offer and the time somebody bids on it. For templates that auto-accept bids and use **Oracle**, **Either** or **Both**, BasicSwap compares each bid with the current market price first. If the bid falls short of the rate your template asks for by more than **Revoke on Rate Drift Percent**, BasicSwap holds it and checks again every minute, so it can still go through if the price comes back before the bid expires. That setting defaults to your rate tweak or 1%, whichever is larger, and 0 turns the check off.
+
+BasicSwap checks again if the other side is late to lock their coins or to release them to you, which means your own lock has been confirmed for at least 15 minutes and has gained its required confirmations a second time. It notes the price at that point, and if the market then moves against you by more than the same percentage, it pauses the swap when the late step arrives. The swap carries on if the price recovers and is otherwise left to refund. This second check covers every swap type except Secret Hash.
+
+Neither check runs when your [price sources](/docs/user-guides/price-data) are turned off.
 
 ## Fill offers before posting
 

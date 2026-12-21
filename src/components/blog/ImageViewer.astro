@@ -1,0 +1,248 @@
+---
+// The image viewer for blog posts. Every image in a post body, each Gallery
+// shot and the cover open here at the largest size the site has. A click on
+// the image zooms in at that spot and the next click zooms back out; while
+// zoomed, drag or scroll to pan. Escape, the close button or a click beside
+// the image closes it. Images inside a link keep the link.
+---
+
+<dialog class="image-viewer" data-image-viewer aria-label="Image viewer">
+  <div class="stage" data-stage></div>
+  <form method="dialog" class="bar">
+    <button class="close" aria-label="Close image viewer">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </button>
+  </form>
+</dialog>
+
+<style>
+  .image-viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .image-viewer::backdrop {
+    background: rgb(3 7 18 / 0.9);
+  }
+
+  :global(html:has(.image-viewer[open])) {
+    overflow: hidden;
+  }
+
+  /* Auto margins centre the image while it fits and let it start at the
+     edge once it's larger, so every part of a zoomed image can be reached. */
+  .stage {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    padding: var(--space-5);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .stage :global(img) {
+    flex: none;
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: var(--radius-lg);
+    object-fit: contain;
+    cursor: zoom-in;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .image-viewer.zoomed .stage :global(img) {
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    cursor: zoom-out;
+  }
+
+  .image-viewer.zoomed.panning .stage :global(img) {
+    cursor: grabbing;
+  }
+
+  .bar {
+    position: fixed;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 50%;
+    background: rgb(17 24 39 / 0.75);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .close:hover {
+    background: rgb(31 41 55 / 0.9);
+  }
+
+  .close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 36rem) {
+    .stage {
+      padding: var(--space-3);
+    }
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-image-viewer]');
+  const stage = dialog?.querySelector<HTMLElement>('[data-stage]');
+
+  if (dialog && stage) {
+    // Made here rather than in the markup, so the page carries no <img>
+    // without a source or size.
+    const view = document.createElement('img');
+    view.alt = '';
+    view.decoding = 'async';
+    view.draggable = false;
+    stage.append(view);
+
+    // The post body's images, minus those inside a link (an X post card or a
+    // link preview), plus the Gallery shots and the cover.
+    const sources = [
+      ...document.querySelectorAll<HTMLImageElement>('.post .prose img, .post .cover img'),
+    ].filter((img) => !img.closest('a') && !img.closest('[data-no-viewer]'));
+    const shots = [...document.querySelectorAll<HTMLAnchorElement>('.post [data-gallery] a[data-full]')];
+
+    // The widest candidate in a srcset, or the image's own source.
+    const largest = (img: HTMLImageElement) => {
+      let best = img.currentSrc || img.src;
+      let bestW = 0;
+      for (const part of img.srcset.split(',')) {
+        const [url, size] = part.trim().split(/\s+/);
+        const w = parseInt(size ?? '', 10);
+        if (url && w > bestW) {
+          best = url;
+          bestW = w;
+        }
+      }
+      return best;
+    };
+
+    let loading = 0;
+    const open = (preview: string, full: string, alt: string) => {
+      const ticket = ++loading;
+      dialog.classList.remove('zoomed');
+      view.alt = alt;
+      view.src = preview;
+      if (full !== preview) {
+        // Show what's already loaded, then swap in the full size.
+        const hi = new Image();
+        hi.decoding = 'async';
+        hi.onload = () => {
+          if (ticket === loading) view.src = full;
+        };
+        hi.src = full;
+      }
+      dialog.showModal();
+      stage.scrollTo(0, 0);
+    };
+
+    for (const img of sources) {
+      img.style.cursor = 'zoom-in';
+      img.tabIndex = 0;
+      img.setAttribute('aria-haspopup', 'dialog');
+      const show = () => open(img.currentSrc || img.src, largest(img), img.alt);
+      img.addEventListener('click', show);
+      img.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          show();
+        }
+      });
+    }
+
+    for (const a of shots) {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const thumb = a.querySelector('img');
+        open(thumb?.currentSrc || a.dataset.full!, a.dataset.full!, thumb?.alt ?? '');
+      });
+    }
+
+    // Zoom to the image's own pixels on this screen, at least twice the
+    // fitted size, with the clicked spot kept under the pointer.
+    const zoomAt = (clientX: number, clientY: number) => {
+      const box = view.getBoundingClientRect();
+      const rx = (clientX - box.left) / box.width;
+      const ry = (clientY - box.top) / box.height;
+      const scale = Math.min(Math.max(view.naturalWidth / (window.devicePixelRatio || 1) / box.width, 2), 4);
+      const width = box.width * scale;
+      view.style.width = `${width}px`;
+      view.style.height = `${box.height * scale}px`;
+      dialog.classList.add('zoomed');
+      // offsetLeft and offsetTop are in the stage's scroll coordinates.
+      const stageBox = stage.getBoundingClientRect();
+      stage.scrollTo(view.offsetLeft + rx * width - (clientX - stageBox.left), view.offsetTop + ry * box.height * scale - (clientY - stageBox.top));
+    };
+
+    const unzoom = () => {
+      dialog.classList.remove('zoomed');
+      view.style.width = '';
+      view.style.height = '';
+    };
+
+    // Drag to pan while zoomed; a drag doesn't count as a click.
+    let drag: { x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    view.addEventListener('pointerdown', (e) => {
+      if (!dialog.classList.contains('zoomed') || e.pointerType !== 'mouse') return;
+      drag = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false };
+      view.setPointerCapture(e.pointerId);
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 5) {
+        drag.moved = true;
+        dialog.classList.add('panning');
+      }
+      if (drag.moved) stage.scrollTo(drag.left - dx, drag.top - dy);
+    });
+    const endDrag = () => {
+      dialog.classList.remove('panning');
+      setTimeout(() => (drag = null));
+    };
+    view.addEventListener('pointerup', endDrag);
+    view.addEventListener('pointercancel', endDrag);
+
+    view.addEventListener('click', (e) => {
+      if (drag?.moved) return;
+      if (dialog.classList.contains('zoomed')) unzoom();
+      else zoomAt(e.clientX, e.clientY);
+    });
+
+    // A click beside the image closes the viewer.
+    stage.addEventListener('click', (e) => {
+      if (e.target === stage) dialog.close();
+    });
+
+    dialog.addEventListener('close', () => {
+      loading++;
+      unzoom();
+      view.removeAttribute('src');
+    });
+  }
+</script>

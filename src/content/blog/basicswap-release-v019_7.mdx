@@ -1,0 +1,197 @@
+---
+title: "BasicSwap v0.19.7: Nostr by Default, AMM Rate Checks and Bitcoin Fee Bumping"
+seoTitle: "BasicSwap v0.19.7: Nostr, AMM Rate Checks and Fee Bumping"
+date: 2026-12-21
+author: "BasicSwap Team"
+tags: ["News", "Release"]
+description: "BasicSwap v0.19.7 turns on Nostr alongside SMSG, checks the market before the AMM auto-accepts a bid, bumps the fee of Bitcoin redeems and refunds that are slow to confirm, and ranks makers and takers on the Identities page. It also updates Monero and Dash Core."
+seoDescription: "BasicSwap v0.19.7 enables Nostr alongside SMSG, adds market rate checks to AMM offers, bumps slow Bitcoin redeems and updates Monero and Dash Core."
+thumbnail: ./images/Medium_BSX_19_7.jpg
+banner: ./images/Blog_BSX_19_7.jpg
+---
+BasicSwap v0.19.7 is out ten days after v0.19.6, and much of it deals with what happens when a swap runs into a delay. Nodes now use **Nostr** alongside SMSG by default, which gives bids another way through when SMSG's proof of work gets heavy, and Bitcoin redeems and refunds that are slow to confirm get their fee bumped. If you make offers with the AMM, your node now compares a bid with the market before auto-accepting it, and it looks at the market again if the other side is late with their part of the swap. On the interface side, the Identities page now ranks the makers and takers you've swapped with.
+
+The release also updates Monero and Dash Core. Importantly, note that **the install commands have changed**, so follow the steps [below](#install-the-latest-basicswap-update) if you update without Docker.
+
+## Nostr alongside SMSG
+
+If you've never changed your network settings, BasicSwap adds Nostr the first time v0.19.7 starts on mainnet, with five default relays and a new key, and keeps SMSG on next to it. A node that already has a `networks` list in `basicswap.json` keeps that list as it is, so you'd need to add Nostr yourself if it isn't there ([PR #925](https://github.com/basicswap/basicswap/pull/925)).
+
+The benefit of running both shows mostly when SMSG is busy and the proof of work that every SMSG message carries gets harder with the traffic. Once that work passes 16 times the minimum, your node sends new bids over Nostr or SimpleX instead, provided the maker has the same one active. Offers posted while the work is that high also skip SMSG if your node has another network ([PR #924](https://github.com/basicswap/basicswap/pull/924)). Whatever the level, the messages of swaps already under way now go out over SMSG ahead of any offers waiting in the queue ([PR #928](https://github.com/basicswap/basicswap/pull/928)).
+
+<Callout type="info" title="What Nostr relays can see">
+Bids and swap messages stay encrypted to their recipient, while offers can be read by any BasicSwap node, just as they can on SMSG. What a relay does see is the key that signed each message, its size and when it was sent, along with your IP address unless you run BasicSwap over [Tor](/docs/user-guides/tor), which Nostr connections use when it's on. If you'd rather not use Nostr, you can turn it off after that first start from the Networks tab in Settings, or by running `basicswap-prepare` with `--disablenetwork=nostr`.
+</Callout>
+
+Offers on Nostr now expire on the relays when the offer itself does, whereas a ten-minute offer used to stay there for an hour and reach every node that connected in the meantime ([PR #939](https://github.com/basicswap/basicswap/pull/939)). BasicSwap also records which network an offer or bid arrived on, where it used to record all of them as SMSG, so a bid on an offer that reached you only through Nostr now goes back over Nostr ([PR #949](https://github.com/basicswap/basicswap/pull/949)).
+
+## Rate checks for AMM offers
+
+An AMM offer is priced when it's posted, and the market can move before somebody bids on it, so your node now compares each bid with the current price before auto-accepting it. If the bid falls short of the rate your template asks for by more than its **Revoke on Rate Drift Percent**, which is your rate tweak or 1% by default, whichever is larger, the node holds it instead and then checks again every minute. A held bid can still go through if the price comes back before the bid expires, and its event log shows the result whenever it changes ([PR #914](https://github.com/basicswap/basicswap/pull/914)).
+
+The market can also move after you've accepted, while you wait for the other side to lock their coins or to release them to you, and a second check now covers that wait. Your node treats the step as late once your own lock has been confirmed for at least 15 minutes and has gained its required confirmations a second time, and it notes the market price at that point. If the price then moves against you by more than the same drift, your node pauses the swap when the late step arrives. From there, it either carries on once the price recovers or leaves the swap to refund when the usual safety margin is reached ([PR #922](https://github.com/basicswap/basicswap/pull/922)).
+
+Both checks apply to offers the AMM posts from v0.19.7 on with auto-accept, for templates that take their rate from **Oracle**, **Either** or **Both**, although the late check doesn't cover secret-hash swaps. Setting the drift percentage to 0 turns them off, and if your price sources are turned off, there's no market price to compare with and the swap goes ahead as before.
+
+<figure>
+  <Img src="./images/rate-checks-v019_7.jpg" alt="The Activity log of a bid received on an AMM offer in BasicSwap v0.19.7, newest first. A rate check holds the bid 1.56% short of the ask and a later one accepts it 0.72% short. After the XMR lock confirms, the release is noted as late, a late completion check holds the swap with the market 1.34% against the maker, and a later one completes it at 0.41%, followed by the BTC lock spend" width="2880" height="2184" />
+  <figcaption>A received bid in BasicSwap v0.19.7 that the rate check held before accepting, and that a late release paused until the price recovered, with example times and figures. The newest entries are at the top.</figcaption>
+</figure>
+
+New templates also default to a 4-hour contract lock instead of 24, which returns your coins sooner when a swap fails. Templates that already have a lock period saved keep it, while those without one move to 4 hours, and offers you post by hand still default to 24 ([PR #933](https://github.com/basicswap/basicswap/pull/933)). The **Auto Accept Bids** setting is easier to find as well, now that the AMM's add and edit dialogs show it without `debug_ui` turned on ([PR #929](https://github.com/basicswap/basicswap/pull/929)).
+
+## Fee bumping for Bitcoin
+
+When you redeem or refund bitcoin at the end of a swap, the transaction's fee may be too low by the time you send it, and a redeem that doesn't confirm runs toward the other side's refund deadline. If yours is still unconfirmed after about ten minutes, BasicSwap now spends its output with a higher-fee transaction, a method known as child pays for parent, which brings the pair up to the rate for confirming within two blocks.
+
+The bump normally pays up to eight times the fee rate the swap started with. That changes in the last hour before the other side can spend the locked bitcoin, when it aims for one and a half times the two-block rate and is capped only by your `high_feerate` setting. Bumping works with a Bitcoin full node and with Electrum, and it covers redeems and refunds in adaptor-signature swaps where the bitcoin is locked first, as it always is against Monero. Redeems in secret-hash swaps are covered too, though they're capped at eight times their own fee rate and don't get the last-hour increase ([PR #912](https://github.com/basicswap/basicswap/pull/912)).
+
+## A ranked Identities page
+
+The Identities page that arrived in v0.19.6 now has separate tabs for the makers you've bid on and the takers who bid on you, each ranked by completed swaps and showing a success rate. Opening an identity shows its live offers alongside your past swaps with it, and a swap that timed out no longer counts as failed. Your own record with each maker also colors the icon next to them in the order book ([PR #920](https://github.com/basicswap/basicswap/pull/920)).
+
+<figure>
+  <Img src="./images/identities-page-v019_7.jpg" alt="The BasicSwap v0.19.7 Identities page on its Makers We've Bid On tab, with totals for makers, takers, completed swaps and failed swaps above eight ranked addresses showing completed and failed swaps, success rate and overrides" width="2880" height="2356" />
+  <figcaption>The Identities page in BasicSwap v0.19.7, with example addresses and counts.</figcaption>
+</figure>
+
+Smart Buy draws on the same history, and it now includes offers whose maker only auto-accepts known users, as long as more of your bids to that maker have completed than failed ([PR #923](https://github.com/basicswap/basicswap/pull/923)).
+
+<Callout type="info" title="API and AMM bids reuse an address">
+Bids sent through the API or by the AMM now come from the address you last used with the same maker, as they already did on the bid form, so that makers can recognize you. If you'd rather have a new address each time, set `address` to `-1` in the AMM bid template or `addr_from` to `"-1"` in the API call ([PR #926](https://github.com/basicswap/basicswap/pull/926)).
+</Callout>
+
+## Other notable updates
+
+### Swaps
+
+When you're on the EVM side of an ETH, USDT0 or USDC swap, the other side now has one hour to send its lock instead of two, plus time for it to confirm. That lets you refund sooner if the lock never arrives, though you can set `evm_xmr_lock_wait` if you'd rather allow longer ([PR #933](https://github.com/basicswap/basicswap/pull/933)). The time allowed for confirmations is now based on how much block times vary instead of three times the average, which gives Monero's default of three confirmations about 13 minutes instead of 18. BasicSwap also refuses an adaptor-signature offer whose lock is too short for both coins to be locked safely, though the two-hour minimum already covers this with default settings, so it matters mostly if you've raised your confirmations or margins ([PR #944](https://github.com/basicswap/basicswap/pull/944)).
+
+A bid that can't be loaded after a restart now keeps its state and pending actions, where it used to lose the actions, and bids can also load while a node is still syncing ([PR #919](https://github.com/basicswap/basicswap/pull/919)). Similarly, when BasicSwap republishes the first lock transaction, a refund or a swipe that has already been mined, it now counts as sent instead of failing ([PR #944](https://github.com/basicswap/basicswap/pull/944)). And on pairs where the taker locks first, such as when you bid Bitcoin on a Monero offer, a swap the maker accepts close to the offer's expiry can now finish after it ([PR #916](https://github.com/basicswap/basicswap/pull/916)).
+
+### Wallets
+
+Monero and EVM balances no longer read as zero while the wallets are locked ([PR #927](https://github.com/basicswap/basicswap/pull/927)). With a Litecoin full node, MWEB change in the regular wallet now shows as pending until it confirms, with only the confirmed part available to convert ([PR #918](https://github.com/basicswap/basicswap/pull/918)).
+
+If you switch a coin between full node and Electrum, the check that stops you from doing so during a swap now also catches swaps that haven't loaded yet after a restart. BasicSwap also retries a sweep to the full node wallet when it fails on a temporary error. Once a coin is on Electrum, a connected spare server takes over when the main one drops and won't reconnect, while searching for Electrum servers with the coin still on a full node now goes through Tor when it's on ([PR #944](https://github.com/basicswap/basicswap/pull/944)).
+
+### Interface
+
+Smart Buy now shows its progress while it searches for a plan ([PR #932](https://github.com/basicswap/basicswap/pull/932)), and pages left open for a long time no longer leak memory through their tooltips ([PR #946](https://github.com/basicswap/basicswap/pull/946)). Live updates also work now when you open BasicSwap over HTTPS ([PR #917](https://github.com/basicswap/basicswap/pull/917)).
+
+## Install the latest BasicSwap update
+
+To install, [update BasicSwap through the usual process](/docs/user-guides/update) with the commands below, and relaunch.
+
+<Callout type="info" title="What to expect on upgrade">
+Back up your data folder first, `~/coinswaps` if you followed the install guide or `/var/data/coinswaps` with Docker. Running `--upgradecores` brings in Monero 0.18.5.5 and Dash Core 24.0.7, while the database version hasn't changed since v0.19.6 and swaps with v0.19.6 nodes keep working. If you're coming from an older version, you'll also need the Particl Core update that came with that release, which the [v0.19.6 post](/blog/basicswap-release-v019_6) explains.
+</Callout>
+
+### Docker
+
+If you installed BasicSwap with Docker:
+
+1. From your BasicSwap repository's `docker` folder, stop the running container with `docker-compose stop`.
+2. From that same folder, run `git fetch --tags origin`, then `git checkout v0.19.7`.
+3. Run `docker-compose build --no-cache`.
+4. Run `docker-compose run --rm swapclient basicswap-prepare --datadir=/coindata --upgradecores`.
+5. When the core update finishes, launch BasicSwap again with `docker-compose up`.
+
+Depending on your Docker version, the command may be `docker compose` without the dash.
+
+### Non-Docker
+
+BasicSwap already checked its Python packages against pinned hashes, but that didn't cover the tools that build some of them from source. Those tools are now pinned in `requirements-build.txt` and installed first, which is why there's one more `pip3` command than before ([PR #938](https://github.com/basicswap/basicswap/pull/938)).
+
+If you installed BasicSwap without Docker, use the steps below and replace `$HOME/coinswaps` with your installation directory if it differs:
+
+1. Shut down BasicSwap properly.
+2. Run `export SWAP_DATADIR="$HOME/coinswaps"`.
+3. Run `source "$SWAP_DATADIR/venv/bin/activate"`.
+4. From `$SWAP_DATADIR/basicswap`, run `git fetch --tags origin`, then `git checkout v0.19.7`.
+5. Run `pip3 install --require-hashes -r requirements-build.txt`.
+6. Run `pip3 install --require-hashes --no-build-isolation -r requirements.txt`.
+7. Run `pip3 install --no-build-isolation .`.
+8. Run `basicswap-prepare --datadir="$SWAP_DATADIR" --upgradecores`.
+9. Launch BasicSwap as usual.
+
+### Production Docker setup
+
+The production setup in `docker/production` now pins its swapclient to the commit that raised the version to 0.19.7.
+
+### Install script
+
+If you installed BasicSwap with [Nahuhh's GitHub installation script](https://github.com/nahuhh/basicswap-bash/), run `bsx-update`.
+
+## Changelog
+
+The v0.19.7 changelog, grouped by area.
+
+### Networks
+
+* Enable Nostr alongside SMSG on mainnet nodes without a `networks` setting [[`7d28565`](https://github.com/basicswap/basicswap/commit/7d28565d)] / [PR #925](https://github.com/basicswap/basicswap/pull/925)
+* Use Nostr or SimpleX for bids, and skip SMSG on multi-network sends, when SMSG work is above 16x [[`32456f7`](https://github.com/basicswap/basicswap/commit/32456f70)] [[`154e1a2`](https://github.com/basicswap/basicswap/commit/154e1a28)] / [PR #924](https://github.com/basicswap/basicswap/pull/924)
+* Send swap messages ahead of queued offers [[`7517c50`](https://github.com/basicswap/basicswap/commit/7517c50b)] / [PR #928](https://github.com/basicswap/basicswap/pull/928)
+* Expire Nostr offer events with their offer [[`e8b2fd2`](https://github.com/basicswap/basicswap/commit/e8b2fd23)] / [PR #939](https://github.com/basicswap/basicswap/pull/939)
+* Record the network a message arrived on, and answer a reverse bid on one network [[`2387fe7`](https://github.com/basicswap/basicswap/commit/2387fe7a)] [[`d7a830a`](https://github.com/basicswap/basicswap/commit/d7a830a5)] / [PR #949](https://github.com/basicswap/basicswap/pull/949)
+* Record the networks an offer is sent on [[`b0788e4`](https://github.com/basicswap/basicswap/commit/b0788e46)] / [PR #945](https://github.com/basicswap/basicswap/pull/945)
+* Skip an unknown network in `message_nets` instead of refusing the message [[`60d2ff0`](https://github.com/basicswap/basicswap/commit/60d2ff06)] / [PR #951](https://github.com/basicswap/basicswap/pull/951)
+* Treat unreachable host and network errors as temporary [[`fe51696`](https://github.com/basicswap/basicswap/commit/fe516967)] / [PR #919](https://github.com/basicswap/basicswap/pull/919)
+
+### Offers, bids and the AMM
+
+* Check rates before auto-accepting, hold bids the drift would refuse, and check delayed bids again once prices arrive [[`8a485bc`](https://github.com/basicswap/basicswap/commit/8a485bcf)] [[`96a216f`](https://github.com/basicswap/basicswap/commit/96a216f1)] [[`3bdaa89`](https://github.com/basicswap/basicswap/commit/3bdaa89d)] [[`28b5f98`](https://github.com/basicswap/basicswap/commit/28b5f98f)] / [PR #914](https://github.com/basicswap/basicswap/pull/914)
+* Hold a late release or redeem while the market has moved against a rate-checked offer [[`ee1b7d7`](https://github.com/basicswap/basicswap/commit/ee1b7d78)] [[`8cc23e0`](https://github.com/basicswap/basicswap/commit/8cc23e09)] [[`1aca59a`](https://github.com/basicswap/basicswap/commit/1aca59aa)] / [PR #922](https://github.com/basicswap/basicswap/pull/922)
+* Default the AMM contract lock to 4 hours [[`9e9fa69`](https://github.com/basicswap/basicswap/commit/9e9fa69b)] / [PR #933](https://github.com/basicswap/basicswap/pull/933)
+* Show the AMM's auto-accept settings without `debug_ui` [[`31f8480`](https://github.com/basicswap/basicswap/commit/31f84803)] / [PR #929](https://github.com/basicswap/basicswap/pull/929)
+* Accept an `amount_step` under 0.001, and read `min_bid_amount` for balance bidding [[`b1637b5`](https://github.com/basicswap/basicswap/commit/b1637b54)] [[`20f7886`](https://github.com/basicswap/basicswap/commit/20f78862)] / [PR #915](https://github.com/basicswap/basicswap/pull/915)
+* Reuse the bid address last used with a maker for API and AMM bids [[`40eed14`](https://github.com/basicswap/basicswap/commit/40eed14f)] / [PR #926](https://github.com/basicswap/basicswap/pull/926)
+* Bid on known-only offers in Smart Buy when the maker knows this node, and show progress while loading plans [[`304e776`](https://github.com/basicswap/basicswap/commit/304e7769)] [[`8ecbd6c`](https://github.com/basicswap/basicswap/commit/8ecbd6cd)] / [PR #923](https://github.com/basicswap/basicswap/pull/923), [PR #932](https://github.com/basicswap/basicswap/pull/932)
+* Split the Identities page into ranked makers and takers, stop counting timed-out swaps as failed, and color the maker icon by swap record [[`be4f379`](https://github.com/basicswap/basicswap/commit/be4f379e)] [[`e458501`](https://github.com/basicswap/basicswap/commit/e458501a)] [[`4cff405`](https://github.com/basicswap/basicswap/commit/4cff4053)] / [PR #920](https://github.com/basicswap/basicswap/pull/920)
+* Ignore offers for unknown coins without a traceback [[`832c1e7`](https://github.com/basicswap/basicswap/commit/832c1e70)] / [PR #934](https://github.com/basicswap/basicswap/pull/934)
+
+### Swaps
+
+* Bump unconfirmed Bitcoin redeem and refund-spend transactions with CPFP, with a capped child fee and the parent's fee read locally [[`9e540b3`](https://github.com/basicswap/basicswap/commit/9e540b37)] [[`f3c2f2f`](https://github.com/basicswap/basicswap/commit/f3c2f2f1)] / [PR #912](https://github.com/basicswap/basicswap/pull/912)
+* Let a reverse bid's taker finish after the offer expires [[`f66aac0`](https://github.com/basicswap/basicswap/commit/f66aac04)] / [PR #916](https://github.com/basicswap/basicswap/pull/916)
+* Leave a bid as it was when activation fails, hold its queued actions until it activates, and start chain scans by height [[`5e5dd39`](https://github.com/basicswap/basicswap/commit/5e5dd39d)] [[`e5f4cfb`](https://github.com/basicswap/basicswap/commit/e5f4cfb7)] [[`807227a`](https://github.com/basicswap/basicswap/commit/807227af)] [[`37c476a`](https://github.com/basicswap/basicswap/commit/37c476a4)] / [PR #919](https://github.com/basicswap/basicswap/pull/919)
+* Refuse adaptor-signature locks too short to lock both coins, and size the confirmation allowance by its spread [[`f564750`](https://github.com/basicswap/basicswap/commit/f564750b)] [[`683adfb`](https://github.com/basicswap/basicswap/commit/683adfbc)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Treat a coin A lock, refund spend or swipe that is already mined as sent [[`e103a99`](https://github.com/basicswap/basicswap/commit/e103a999)] [[`c897659`](https://github.com/basicswap/basicswap/commit/c897659c)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Queue the mercy transaction by where the swipe pays instead of the current setting [[`464b938`](https://github.com/basicswap/basicswap/commit/464b938b)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Give the XMR side of EVM swaps 1 hour to lock by default, and let the early refund be bumped sooner [[`a532dd6`](https://github.com/basicswap/basicswap/commit/a532dd69)] / [PR #933](https://github.com/basicswap/basicswap/pull/933)
+* Track the XMR side's own lock in EVM swaps [[`d988a7c`](https://github.com/basicswap/basicswap/commit/d988a7c2)] / [PR #922](https://github.com/basicswap/basicswap/pull/922)
+* Keep a slow EVM RPC request from undoing a failover [[`677e963`](https://github.com/basicswap/basicswap/commit/677e963f)] / [PR #950](https://github.com/basicswap/basicswap/pull/950)
+
+### Wallets and Electrum
+
+* Show unconfirmed MWEB change as pending, convert only confirmed change, and disable the MWEB balance entry for Electrum Litecoin [[`45c18c8`](https://github.com/basicswap/basicswap/commit/45c18c8b)] [[`d519f35`](https://github.com/basicswap/basicswap/commit/d519f358)] [[`ed06752`](https://github.com/basicswap/basicswap/commit/ed067525)] / [PR #918](https://github.com/basicswap/basicswap/pull/918)
+* Stop reporting Monero and EVM balances as zero while the wallets are locked [[`a3a89cb`](https://github.com/basicswap/basicswap/commit/a3a89cb4)] / [PR #927](https://github.com/basicswap/basicswap/pull/927)
+* Refuse a wallet mode switch or sweep during a swap, and retry failed lite wallet sweeps [[`ac04122`](https://github.com/basicswap/basicswap/commit/ac041229)] [[`7a4b037`](https://github.com/basicswap/basicswap/commit/7a4b037c)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Fall back to a connected spare Electrum server, poll the tip when header pushes stop, and discover peers through the configured backend [[`782084b`](https://github.com/basicswap/basicswap/commit/782084b9)] [[`ec232e5`](https://github.com/basicswap/basicswap/commit/ec232e56)] [[`b95e26c`](https://github.com/basicswap/basicswap/commit/b95e26c8)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Stop needing verbose Electrum transactions for output info and prefunded inputs, and key pending UTXOs by every input [[`e0e6550`](https://github.com/basicswap/basicswap/commit/e0e65503)] [[`44a6998`](https://github.com/basicswap/basicswap/commit/44a6998e)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Sign Electrum inputs from the raw previous transaction only [[`41fcf2a`](https://github.com/basicswap/basicswap/commit/41fcf2a7)] / [PR #912](https://github.com/basicswap/basicswap/pull/912)
+
+### Interface
+
+* Stop tooltips leaking memory on long-open pages [[`8f3b869`](https://github.com/basicswap/basicswap/commit/8f3b869a)] / [PR #946](https://github.com/basicswap/basicswap/pull/946)
+* Use a secure websocket over HTTPS, and share it with the summary manager [[`6b4c3fd`](https://github.com/basicswap/basicswap/commit/6b4c3fd9)] [[`abb03b9`](https://github.com/basicswap/basicswap/commit/abb03b91)] / [PR #917](https://github.com/basicswap/basicswap/pull/917)
+* Show n/a when a price source has no 24h change [[`530033b`](https://github.com/basicswap/basicswap/commit/530033bb)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+
+### Daemons, build and dependencies
+
+* Raise Monero to 0.18.5.5 [[`5dc0fdc`](https://github.com/basicswap/basicswap/commit/5dc0fdc8)] / [PR #935](https://github.com/basicswap/basicswap/pull/935)
+* Raise Dash Core to 24.0.7 and update its signing key [[`e860fd2`](https://github.com/basicswap/basicswap/commit/e860fd2d)] [[`9fe46d1`](https://github.com/basicswap/basicswap/commit/9fe46d1e)] / [PR #935](https://github.com/basicswap/basicswap/pull/935)
+* Pin the build tools by hash [[`ca52256`](https://github.com/basicswap/basicswap/commit/ca522567)] [[`0f7f04f`](https://github.com/basicswap/basicswap/commit/0f7f04f6)] / [PR #938](https://github.com/basicswap/basicswap/pull/938), [PR #947](https://github.com/basicswap/basicswap/pull/947)
+* Keep a coin's wallet mode across `--disablecoin` and `--addcoin`, refuse mode values that do nothing, and fix `--enabletor` and `--disabletor` for coins without an onion port set [[`2152f3e`](https://github.com/basicswap/basicswap/commit/2152f3ea)] [[`73001bb`](https://github.com/basicswap/basicswap/commit/73001bb4)] [[`f8265e0`](https://github.com/basicswap/basicswap/commit/f8265e06)] / [PR #944](https://github.com/basicswap/basicswap/pull/944)
+* Raise the version to 0.19.7, pin the production swapclient to it, and update the Guix package [[`f12c984`](https://github.com/basicswap/basicswap/commit/f12c9841)] [[`3acc20e`](https://github.com/basicswap/basicswap/commit/3acc20e7)] [[`5b48c0e`](https://github.com/basicswap/basicswap/commit/5b48c0e2)]
+
+You can inspect every change on the [v0.19.6 to v0.19.7 comparison page](https://github.com/basicswap/basicswap/compare/v0.19.6...v0.19.7).
+
+## Stay connected
+
+Keep up with BasicSwap on social media:
+
+- **X:** [@BasicSwapDEX](https://x.com/BasicSwapDEX)
+- **Matrix:** [BasicSwap channel](https://matrix.to/#/#basicswap:matrix.org)
+- **GitHub:** [BasicSwap repositories](https://github.com/basicswap)
+- **Support the project:** [Donation page](https://basicswapdex.com/donations)

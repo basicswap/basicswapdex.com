@@ -6,6 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../../components/blog/PostCard.astro';
 import AuthorBio from '../../components/blog/AuthorBio.astro';
 import ShareLinks from '../../components/blog/ShareLinks.astro';
+import ImageViewer from '../../components/blog/ImageViewer.astro';
 import Icon from '../../components/Icon.astro';
 import { postComponents } from '../../components/blog/mdx';
 import { BLOG_TITLE, type Post, formatDate, getPosts, isoDate, postPath, postUrl, readingTime, relatedPosts, tagPath } from '../../lib/blog';
@@ -134,6 +135,8 @@ const crumbsLd = {
       </div>
     </footer>
   </article>
+
+  <ImageViewer />
 
   {
     related.length > 0 && (

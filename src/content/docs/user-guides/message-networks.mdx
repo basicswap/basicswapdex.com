@@ -4,7 +4,7 @@ seoTitle: "SMSG, SimpleX and Nostr Message Networks"
 description: "Choose which networks carry BasicSwap's offers and swap messages, from SMSG to SimpleX and Nostr, run several at once and set relays and groups in Settings."
 published: 2026-10-15
 ---
-BasicSwap has no server of its own, so offers, bids and the messages two users exchange during a swap travel over peer-to-peer message networks instead. It can use three of them, SMSG, SimpleX and Nostr, and while a new install starts with SMSG, you can add the others alongside it or use them in its place.
+BasicSwap has no server of its own, so offers, bids and the messages two users exchange during a swap travel over peer-to-peer message networks instead. It can use three of them, SMSG, SimpleX and Nostr. SMSG and Nostr are on by default, and you can add SimpleX, turn either of them off, or run a single network.
 
 Whatever the network, BasicSwap encrypts bids and swap messages in its own format before they leave your computer, so the network only carries ciphertext. Offers work a little differently, in that BasicSwap encrypts them to a key every node shares, which keeps them off public view while still letting any node read them and build the order book.
 
@@ -12,15 +12,27 @@ Whatever the network, BasicSwap encrypts bids and swap messages in its own forma
 
 | Network | How it carries messages | Runs as |
 |---|---|---|
-| **SMSG** | Particl's SecureMessaging network, relayed between Particl nodes, which sends offers to a shared channel and swap messages straight to the other user's address. | The default, built into the Particl node BasicSwap always runs. |
+| **SMSG** | Particl's SecureMessaging network, relayed between Particl nodes, which sends offers to a shared channel and swap messages straight to the other user's address. | On by default, built into the Particl node BasicSwap always runs. |
 | **SimpleX** | [SimpleX Chat](https://simplex.chat), which posts offers to a shared `#bsx` group and sends bids and swap messages as direct chats, so the SimpleX server only ever sees encrypted data. | A `simplex-chat` program that prepare downloads and checks against SimpleX's release signature. |
-| **Nostr** | [Nostr](https://nostr.com) relays, which receive every message as a signed event, with each swap signing under a fresh key that isn't linked to your wallet or your other swaps. | Built into BasicSwap, needing only relay addresses. |
+| **Nostr** | [Nostr](https://nostr.com) relays, which receive every message as a signed event, with each swap signing under a fresh key that isn't linked to your wallet or your other swaps. | On by default since v0.19.7, built into BasicSwap and needing only relay addresses. |
 
 Several can be on at once, in which case BasicSwap posts offers on each and reads from all of them, so you reach other users whichever network they use, though once a swap has a direct route over Nostr or SimpleX, its messages travel on that route alone. Prepare also refuses to remove the last one, which keeps at least one network running.
 
+Every SMSG message carries a proof of work that gets harder as the network gets busier. Once it passes 16 times the minimum, BasicSwap sends new bids over Nostr or SimpleX instead if the maker has the same one active, and offers going out on several networks skip SMSG until the work drops.
+
+## Nostr by default
+
+BasicSwap turns Nostr on the first time v0.19.7 or later starts on mainnet, unless `basicswap.json` already has a `networks` list, which it has if you've added or disabled a network before. Relays can't read your bids or swap messages, but they do see the key that signed each message, its size, when it was sent, and your IP address unless you use [Tor](/docs/user-guides/tor).
+
+You can turn Nostr off after that first start, as the next section shows. To keep it from starting at all, add this to `basicswap.json` before you launch the new version:
+
+```json
+"networks": [{"type": "smsg", "enabled": true}]
+```
+
 ## Add or remove a network
 
-The easiest place is **Settings → Networks** in the web UI, where you can add Nostr, turn networks on and off, edit relays and SimpleX groups, and see each connection's status. BasicSwap picks up any change you make there the next time it starts.
+The easiest place is **Settings → Networks** in the web UI, where you can turn networks on and off, add Nostr if it isn't there, edit relays and SimpleX groups, and see each connection's status. BasicSwap picks up any change you make there the next time it starts.
 
 From a terminal, with BasicSwap stopped, use `--addnetwork` or `--disablenetwork` with `smsg`, `simplex` or `nostr`:
 
@@ -29,12 +41,10 @@ basicswap-prepare --datadir=$SWAP_DATADIR --addnetwork=simplex
 ```
 
 ```bash
-basicswap-prepare --datadir=$SWAP_DATADIR --disablenetwork=smsg
+basicswap-prepare --datadir=$SWAP_DATADIR --disablenetwork=nostr
 ```
 
 With basicswap-bash, `bsx-network` asks whether to enable or disable a network and which one, then runs the same command for you. With Docker, the same commands start with `docker-compose run --rm swapclient basicswap-prepare --datadir=/coindata …`, and [Prepare options](/docs/user-guides/prepare-options#how-to-run-it) shows the form for each install method.
-
-When more than one network is on, BasicSwap needs `smsg_payload_version` 2 to recognise the same message arriving over two networks. It sets this on its own with the Particl version prepare installs, so you only need to check that `basicswap.json` doesn't pin it to 1.
 
 ## SimpleX settings
 

@@ -192,7 +192,7 @@ A source install puts BasicSwap and its Python dependencies in a virtual environ
 On Debian, Ubuntu and WSL, one command installs everything the build needs:
 
 ```bash
-sudo apt install --no-install-recommends git python3-venv libpython3-dev gnupg pkg-config gcc libc-dev curl jq
+sudo apt install --no-install-recommends git python3-venv libpython3-dev gnupg pkg-config gcc g++ libc-dev curl jq
 ```
 
 BasicSwap needs Python 3.11 or newer. If `python3 -V` prints an older version, as on Debian 11 or Ubuntu 22.04, set up a newer Python first, which [Troubleshooting](/docs/user-guides/troubleshooting#use-a-different-python-version) explains how to set up.
@@ -242,11 +242,12 @@ git checkout RELEASE_TAG`} />
    sudo python3 bin/install_certifi.py
    ```
 
-3. Install BasicSwap and its Python dependencies into the virtual environment:
+3. Install the build tools, the Python dependencies and BasicSwap into the virtual environment, in that order:
 
    ```bash
-   pip3 install --require-hashes -r requirements.txt
-   pip3 install .
+   pip3 install --require-hashes -r requirements-build.txt
+   pip3 install --require-hashes --no-build-isolation -r requirements.txt
+   pip3 install --no-build-isolation .
    ```
 
 ### Configure BasicSwap

@@ -81,11 +81,12 @@ git remote set-url origin https://github.com/basicswap/basicswap
 git fetch --tags origin
 git checkout RELEASE_TAG`} />
 
-3. Install the new version into the virtual environment:
+3. Install the new version into the virtual environment. The first line installs the tools that build some of the packages, checked against pinned hashes like the packages themselves:
 
    ```bash
-   pip3 install --require-hashes -r requirements.txt
-   pip3 install .
+   pip3 install --require-hashes -r requirements-build.txt
+   pip3 install --require-hashes --no-build-isolation -r requirements.txt
+   pip3 install --no-build-isolation .
    ```
 
 4. If the release notes mention new coin core versions, upgrade them, which updates every coin in your install at once:
@@ -105,7 +106,7 @@ git checkout RELEASE_TAG`} />
 
 ## Bitcoin installs from before Bitcoin Core 30
 
-Bitcoin Core 30 and later can't load the legacy wallet of a Bitcoin full node set up before it, so `--upgradecores` keeps such an install on Bitcoin Core 29.4. To move it to the latest Bitcoin Core and migrate its wallet with Docker or a source install, add `--uselatest=bitcoin` to the `--upgradecores` command above. That run upgrades only Bitcoin and Particl, so run the plain `--upgradecores` command as well if other coins need new cores. On basicswap-bash, where `bsx-update` has already upgraded the other cores, stop BasicSwap, run `. ~/coinswaps/venv/bin/activate` and then `basicswap-prepare --datadir=$HOME/coinswaps --upgradecores --uselatest=bitcoin`. Bitcoin Core first writes a backup of the legacy wallet, named `<wallet name>_<time>.legacy.bak`.
+Bitcoin Core 30 and later can't load the legacy wallet of a Bitcoin full node set up before it, so `--upgradecores` keeps such an install on Bitcoin Core 29.5. To move it to the latest Bitcoin Core and migrate its wallet with Docker or a source install, add `--uselatest=bitcoin` to the `--upgradecores` command above. That run upgrades only Bitcoin and Particl, so run the plain `--upgradecores` command as well if other coins need new cores. On basicswap-bash, where `bsx-update` has already upgraded the other cores, stop BasicSwap, run `. ~/coinswaps/venv/bin/activate` and then `basicswap-prepare --datadir=$HOME/coinswaps --upgradecores --uselatest=bitcoin`. Bitcoin Core first writes a backup of the legacy wallet, named `<wallet name>_<time>.legacy.bak`.
 
 ## After updating
 

@@ -60,8 +60,9 @@ git clone https://github.com/basicswap/basicswap.git
 cd $SWAP_DATADIR/basicswap
 git checkout ${tag}
 sudo python3 bin/install_certifi.py
-pip3 install --require-hashes -r requirements.txt
-pip3 install .`;
+pip3 install --require-hashes -r requirements-build.txt
+pip3 install --require-hashes --no-build-isolation -r requirements.txt
+pip3 install --no-build-isolation .`;
 const macRun = `export SWAP_DATADIR=/Users/$USER/coinswaps
 . $SWAP_DATADIR/venv/bin/activate
 CURRENT_XMR_HEIGHT=$(curl -s http://node2.monerodevs.org:18089/get_info | jq .height)
