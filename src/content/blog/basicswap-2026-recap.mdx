@@ -1,0 +1,138 @@
+---
+title: "2026: The Year BasicSwap Got Easier for Everyone"
+seoTitle: "BasicSwap in 2026: A Year in Review"
+date: 2026-12-31
+author: "BasicSwap Team"
+tags: ["News", "Report"]
+description: "Our 2026 recap, covering how BasicSwap became easier to use over its busiest year yet, with light wallets, Smart Buy, new Monero pairs and the first browser app built on the protocol, plus the security work behind it all and what's coming to mobile in 2027."
+seoDescription: "BasicSwap's 2026 recap, with light wallets, security work, Smart Buy, new XMR pairs, the first browser app, an Android remote and what's coming to mobile."
+thumbnail: ./images/Medium_BSX_2026_recap.jpg
+banner: ./images/Blog_BSX_2026_recap.jpg
+---
+This 2026 recap covers the busiest year in BasicSwap's history, one in which the project grew and matured tremendously. Our main repository took in more commits this year than in the previous five combined, helped by a group of open source contributors that more than doubled, from 7 people in 2025 to 15. Much of their work went into making BasicSwap safer and easier to live with.
+
+The change shows most in how little it now takes to start swapping. Last January, BasicSwap was a desktop app that, for most coins, made you sync a node before your first trade. Today you can swap Bitcoin and Litecoin from light wallets and let Smart Buy look for the cheapest offers for you. The first browser app built on the protocol lets people swap from a tab with nothing to install, and support in two mobile wallets, Litecoin's Nexus Wallet and Cake Wallet, is planned for early 2027.
+
+We'll go through the year season by season, using the [short-term roadmap](/blog/dev-update-november2025) we published on December 1, 2025 as our guide. Most of what we promised in it has shipped, along with a good deal that wasn't on the list.
+
+## The year in numbers
+
+| | January 2026 | December 2026 |
+| --- | --- | --- |
+| Where you can swap | BasicSwap Desktop | BasicSwap Desktop, plus the first browser app built on the protocol |
+| Bitcoin and Litecoin | Full or pruned node | Node or light wallet |
+| Coins supported | 12 | 15 |
+| Message networks you can set up in the app | None, config file only | SMSG, Nostr and SimpleX |
+| Automated tests | 335 | 1,065 |
+
+That's 1,183 commits over the year, up from 320 in 2025, spread across 38 tagged versions where the year before had 5. Nine of the 15 people who contributed code were doing so for the first time.
+
+<ChartWrapper
+  type="bar"
+  data={{
+    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    datasets: [{ label: 'Commits per month in 2026', data: [43, 18, 10, 29, 41, 74, 199, 108, 72, 208, 162, 219] }],
+  }}
+/>
+
+## Spring: dropping the full node
+
+For most of BasicSwap's life, adding a coin usually meant downloading another blockchain, which could turn a setup with several of them into days of waiting. No feature had been requested more often since launch than a way around that.
+
+It arrived in April, when [v0.16.0](/blog/basicswap-release-v016) introduced light wallets for Bitcoin and Litecoin. In this mode BasicSwap gets its blockchain data from Electrum servers while your keys stay on your computer, with the swap itself working as it always has. Anyone who prefers running their own node still can.
+
+Two weeks earlier, we had [shared our progress](/blog/litecoin-nexus-update) on bringing BasicSwap to Litecoin's Nexus wallet, a job that involved rewriting the core of our swap engine from Python to C++ so it could run on a phone. Light wallets and the new engine may have looked like separate projects at the time. With no realistic way to fit whole blockchains on a phone, a mobile wallet was always going to need both.
+
+March had also brought Firo Spark support, contributed by Dhaval Chaudhari.
+
+## Summer: the unglamorous part
+
+On May 20, an attacker drained funds from RetoSwap, a Haveno network, by sending messages that impersonated its arbitrator. BasicSwap has no arbitrator to impersonate, as we [explained at the time](/blog/architecture-as-defense-retoswap-haveno-exploit), though the incident was a good reminder of how much scrutiny swap software deserves. We spent the summer giving ours exactly that.
+
+The 20 versions we tagged between June 9 and August 28 had security as their main theme. BasicSwap became stricter about what it accepts from the other side of a swap, starting with lock amounts, refund signatures and fees, while light wallets learned to verify what Electrum servers tell them instead of taking their word for it. We also closed several gaps that let badly timed or competing transactions turn a refund against the person waiting for it.
+
+Some of what we found was serious. In July we asked everyone to pause their swaps while we fixed a bug in the refund path that could, in certain situations, have let a malicious counterparty take funds, which [v0.17.2](/blog/basicswap-release-v017_2) then closed. A second one, fixed in August with [v0.17.7](/blog/basicswap-release-v017_7), couldn't be used to steal coins but could leave them stuck until someone recovered them by hand. We published the details of both together with their fixes and asked everyone to update.
+
+In between the repairs, [v0.17.0](/blog/basicswap-release-v017) introduced GUI 4.0, with tables that update live and a Create Offer page rebuilt as three short steps.
+
+<figure>
+  <Img src="./images/gui-4-create-offer-v0170.jpg" alt="The Create Single Offer page in BasicSwap GUI 4.0, on the first of its three steps, with an example Bitcoin to Monero offer and a live summary" width="2880" height="2186" />
+  <figcaption>The Create Offer page in GUI 4.0, with an example BTC to XMR offer.</figcaption>
+</figure>
+
+## Fall: Smart Buy and the day Monero got new markets
+
+Filling a larger order used to mean opening offers one at a time and doing the math yourself. Smart Buy, which arrived in beta with [v0.19.0](/blog/basicswap-release-v019_0) in October, asks only how much you want to pay or receive, then looks for the cheapest way to fill that amount across the open offers.
+
+<figure>
+  <Img src="./images/smart-buy-simulated-preview-v019_0.png" alt="BasicSwap Smart Buy preview showing a simulated Bitcoin-to-Monero purchase split across three offers" width="1600" height="1120" />
+  <figcaption>A Smart Buy preview with simulated BTC-to-XMR offers.</figcaption>
+</figure>
+
+The same release added Nostr as a third way for BasicSwap nodes to reach each other, next to SMSG and SimpleX. Since [v0.19.7](/blog/basicswap-release-v019_7) in December, nodes whose network settings were never changed run it alongside SMSG by default, giving bids another way through whenever SMSG gets busy.
+
+Then came November 30, the day KuCoin had picked to delist Monero, which is exactly why we picked it too. That morning, [v0.19.4](/blog/basicswap-release-v019_4) opened XMR against **ETH, USDT0 and USDC**, traded straight from your own wallet with no account to open. Monero holders have watched one exchange after another close its markets over the years. On BasicSwap, where trades settle directly between two people, there's no exchange in the middle to close them.
+
+The same release rebuilt the bid page, which is where you follow a swap once it's underway. What you send and what you receive now sit side by side at the top, above a progress tracker that takes you through the swap's eight steps, from the bid being sent to the swap completing. If the other side goes quiet, a list of safety deadlines tells you when locked coins can be refunded or claimed.
+
+<figure>
+  <Img src="./images/bid-page-xmr-usdt0-v019_4.jpg" alt="The redesigned BasicSwap bid page for an XMR to USDT0 swap, with the USDT0 lock released and the claim in progress" width="2540" height="1858" />
+  <figcaption>The new bid page in v0.19.4, tracking an example XMR to USDT0 swap on its seventh step of eight.</figcaption>
+</figure>
+
+## December: more ways to use BasicSwap
+
+One of our biggest projects of the year was rebuilding BasicSwap's swap engine from the ground up, moving it from Python to C++ and improving nearly every part of it along the way. BasicSwap Desktop mostly relies on separate programs for its wallets and for passing messages between traders. The new engine brings the wallets, the encrypted messages and the swap itself together in a single library, down to its own Monero wallet, which makes it light enough to run inside a phone app or a browser tab.
+
+It's also built to be careful with your coins. When a server reports that a Bitcoin or Litecoin payment has confirmed, the engine checks the proof for itself before moving the swap forward. Your main keys are wiped from memory once they're no longer needed, and an app restored from its backup can pick up a swap it had left open. More than 400 automated tests cover all of this, along with fuzz tests that throw malformed messages and transactions at the engine to see what breaks.
+
+On December 1, we [opened the code](https://github.com/basicswap/react-native-nitro-bsx) under the MIT license, so any developer can read it, reuse it or build BasicSwap's atomic swaps into an app of their own.
+
+The first browser app built on BasicSwap is already live. [CoreSwaps](https://coreswaps.com) swaps Bitcoin, Monero and Litecoin from a browser tab with no node to run and no account to open. Like any app built on BasicSwap, it offers the swap through its own site, under its own terms and with its own fee.
+
+People who do run a node got something new as well. [BikeShed](https://github.com/nahuhh/bikeshed), released on December 12, is an Android app that works as a remote for the BasicSwap node you already have. From your phone, it lets you place a Smart Buy, follow your swaps, revoke your offers and check your wallets while the keys and the swaps themselves stay on the node. Scanning the QR code on your node's Tor page is enough to connect the two over Tor. BikeShed is an independent, MIT-licensed project by nahuhh, one of BasicSwap's most active contributors, with downloads available on GitHub.
+
+<figure>
+  <Img src="./images/coreswaps-bikeshed-2026.jpg" alt="On the left, the CoreSwaps swap form in a browser, quoting 0.1 BTC to XMR. On the right, the BikeShed app on a phone, connected to a node running BasicSwap Desktop" width="2880" height="1440" />
+  <figcaption>CoreSwaps in a browser tab, next to BikeShed on a phone linked to a BasicSwap node.</figcaption>
+</figure>
+
+<Callout type="info" title="BasicSwap and the apps built on it">
+BasicSwap is an open-source protocol and a desktop app, with no protocol fee. The apps that build it in are separate services that set their own terms, fees and supported coins. You'll find them listed on the [Web](/web) and [Mobile](/mobile) pages, along with who runs the swaps in each wallet.
+</Callout>
+
+This is the part of 2026 we're happiest about. BasicSwap Desktop remains the most complete way to use the protocol, running your own wallets and, if you want them, your own nodes. Every new app built on BasicSwap opens the same kind of trading to more people, who can swap directly with each other without ever handing their coins to an exchange.
+
+## Early 2027: BasicSwap in your pocket
+
+BikeShed already puts BasicSwap on your phone if you have a node for it to control. What comes next is a phone that doesn't need one, thanks to two wallets that are building BasicSwap in and that we expect in early 2027.
+
+The first will be the **Litecoin Nexus Wallet**, whose BasicSwap integration was merged into the wallet's development branch on December 1, with work on it continuing since. **Cake Wallet** is adding it too. As a wallet that already holds Monero, Bitcoin and Litecoin, it will let people swap between coins they carry without sending them to an exchange first.
+
+Each wallet keeps its own name, design and users. What they'll share with BasicSwap Desktop is the network of offers, where one posted from a computer at home can be taken by someone on a phone. More places to swap should mean more offers for everyone, including the people who have been running their own nodes since the beginning.
+
+## What to look out for in 2027
+
+Our plan for 2027 is more of everything that made this year work.
+
+**More integrations.** Nexus and Cake are the first mobile wallets to build BasicSwap in, and we want them to have plenty of company. The swap engine we wrote for phones is open source under the MIT license, so any wallet developer can start working with it without asking us first.
+
+**More ease of use.** Light wallets are meant for more than Bitcoin and Litecoin, with Bitcoin Cash, Dash, Dogecoin and Firo next on our list. We're also redesigning the order book in BasicSwap Desktop, while pre-signed swaps are planned to let you safely go offline once a swap has started.
+
+**More security.** The scrutiny we gave our own code this summer is now a permanent part of how we work. Every new coin, app and feature gives us more to test, so expect the 1,065 automated tests we have today to keep growing along with them.
+
+We're heading into the new year with twice as many contributors as we had in 2025 and with other teams building on BasicSwap for the first time. That's a much stronger position than the one we started 2026 from, which makes us very excited to see how far it can go.
+
+To everyone who ran a node, sent code, posted offers, reported bugs or paused their swaps in July because we asked, thank you. See you in 2027.
+
+## Support BasicSwap
+
+BasicSwap takes no fee on your swaps. The only costs you pay are the network fees of the coins you trade, none of which come to us. There's no token behind the project and no investor paying the bills either. BasicSwap is the work of volunteers who give their time to build, test and maintain it.
+
+Donations help us keep going, whether that means adding features, maintaining the protocol, researching better swaps or writing documentation. If BasicSwap was useful to you this year and you'd like to see what we can do with the next one, please consider [making a donation](/donations). We accept Monero, Bitcoin, Litecoin, Bitcoin Cash and Particl, and every contribution makes a difference, whatever its size.
+
+## Stay connected
+
+- **X:** [@BasicSwapDEX](https://x.com/BasicSwapDEX)
+- **Matrix:** [BasicSwap channel](https://matrix.to/#/#basicswap:matrix.org)
+- **GitHub:** [BasicSwap repositories](https://github.com/basicswap)
